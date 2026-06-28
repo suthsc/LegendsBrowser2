@@ -7,6 +7,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/robertjanetzko/LegendsBrowser2/backend2/xmlutil"
 )
 
 // hfFields are XML element names that carry a historical figure ID in events.
@@ -43,7 +45,7 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 	defer f.Close()
 
 	pr := &progressReader{r: f, cb: progress}
-	d := xml.NewDecoder(pr)
+	d := xmlutil.NewDecoder(pr)
 
 	// Navigate into <df_world>
 	if err := seekToElement(d, "df_world"); err != nil {
@@ -163,7 +165,7 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 	defer f.Close()
 
 	pr := &progressReader{r: f, cb: progress}
-	d := xml.NewDecoder(pr)
+	d := xmlutil.NewDecoder(pr)
 
 	if err := seekToElement(d, "df_world"); err != nil {
 		return err

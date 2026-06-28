@@ -5,6 +5,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/robertjanetzko/LegendsBrowser2/backend2/xmlutil"
 )
 
 // decodeAt seeks to offset in file and decodes one XML element into dst.
@@ -19,7 +21,7 @@ func decodeAt(file string, offset int64, dst any) error {
 		return err
 	}
 
-	d := xml.NewDecoder(f)
+	d := xmlutil.NewDecoder(f)
 	return d.Decode(dst)
 }
 
@@ -77,7 +79,7 @@ func DecodeEventNodes(file string, offset int64) (map[string]string, error) {
 		return nil, err
 	}
 
-	d := xml.NewDecoder(f)
+	d := xmlutil.NewDecoder(f)
 	nodes := make(map[string]string)
 	depth := 0
 	var current string
