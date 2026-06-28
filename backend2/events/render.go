@@ -73,6 +73,10 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 			c.location(intNode(nodes, "site_id"), " in", intNode(nodes, "subregion_id"), " in")
 	case "add hf hf link":
 		s = renderAddHfHfLink(nodes, c)
+	case "add hf site link":
+		s = renderAddHfSiteLink(nodes, c)
+	case "hf convicted":
+		s = renderHfConvicted(nodes, c)
 	case "first contact":
 		s = c.entity(intNode(nodes, "contactor_enid")) + " made first contact with " + c.entity(intNode(nodes, "contacted_enid")) +
 			c.site(intNode(nodes, "site_id"), " at")
@@ -448,15 +452,15 @@ func renderAttackedSite(n map[string]string, c *Context) string {
 }
 
 func renderAddHfHfLink(n map[string]string, c *Context) string {
-	h := c.hf(intNode(n, "hfid"))
-	t := c.hf(intNode(n, "hfid_target"))
+	h := c.hf(intNode(n, "hf"))
+	t := c.hf(intNode(n, "hf_target"))
 	switch n["link_type"] {
 	case "apprentice":
 		return h + " became the master of " + t
 	case "deity":
 		return h + " began worshipping " + t
 	case "lover":
-		return h + " became romantically involved with " + t
+		return h + " and " + t + " became lovers"
 	case "master":
 		return h + " began an apprenticeship under " + t
 	case "pet_owner":
@@ -704,4 +708,74 @@ func renderGeneric(n map[string]string) string {
 		t = "unknown event"
 	}
 	return strings.Title(strings.ReplaceAll(t, "_", " "))
+}
+
+func renderHfConvicted(n map[string]string, c *Context) string {
+	convicted := c.hf(intNode(n, "convicted_hfid"))
+	enid := intNode(n, "convicter_enid")
+	crime := strings.ReplaceAll(n["crime"], "_", " ")
+	months := intNode(n, "prison_months")
+
+	s := convicted
+	if crime != "" {
+		s += " was convicted of " + crime
+	} else {
+		s += " was convicted"
+	}
+	if enid >= 0 {
+		s += " by " + c.entity(enid)
+	}
+	if months > 0 {
+		s += " and imprisoned for a term of " + monthsToStr(months)
+	}
+	return s
+}
+
+func monthsToStr(months int) string {
+	years := months / 12
+	rem := months % 12
+	if years > 0 && rem == 0 {
+		return fmt.Sprintf("%d %s", years, pluralWord(years, "year", "years"))
+	}
+	if years > 0 {
+		return fmt.Sprintf("%d %s and %d %s", years, pluralWord(years, "year", "years"),
+			rem, pluralWord(rem, "month", "months"))
+	}
+	return fmt.Sprintf("%d %s", months, pluralWord(months, "month", "months"))
+}
+
+func pluralWord(n int, singular, pluralForm string) string {
+	if n == 1 {
+		return singular
+	}
+	return pluralForm
+}
+
+func renderAddHfSiteLink(n map[string]string, c *Context) string {
+	hf := c.hf(intNode(n, "histfig"))
+	siteId := intNode(n, "site")
+	linkType := n["link_type"]
+	structId := intNode(n, "structure")
+	civId := intNode(n, "civ")
+
+	switch linkType {
+	case "seat_of_power":
+		if structId >= 0 {
+			if structs, ok := c.Idx.SiteStructure[siteId]; ok {
+				if ss, ok := structs[structId]; ok {
+					structDisplay := strings.Title(ss.Name)
+					if civId >= 0 {
+						structDisplay += " of " + c.entity(civId)
+					}
+					return hf + " ruled from " + structDisplay + c.site(siteId, " in")
+				}
+			}
+		}
+		return hf + " ruled from" + c.site(siteId, " ")
+	case "home_site_retiree":
+		return hf + " retired to" + c.site(siteId, " ")
+	case "home_site_saved":
+		return hf + " took refuge at" + c.site(siteId, " ")
+	}
+	return hf + " established a link to" + c.site(siteId, " ")
 }

@@ -74,6 +74,15 @@ type WorldIndex struct {
 	MusicalFormName map[int]string
 	DanceFormName   map[int]string
 	PoeticFormName  map[int]string
+
+	// Site structure names: site_id -> local_id -> {Name, EntityId}.
+	SiteStructure map[int]map[int]SiteStructSummary
+}
+
+// SiteStructSummary holds the name and owning entity of a structure within a site.
+type SiteStructSummary struct {
+	Name     string
+	EntityId int
 }
 
 // ScheduleFeature represents one feature element from an entity occasion schedule.
@@ -115,5 +124,6 @@ func NewWorldIndex(file string) *WorldIndex {
 		MusicalFormName:        make(map[int]string),
 		DanceFormName:          make(map[int]string),
 		PoeticFormName:         make(map[int]string),
+		SiteStructure:          make(map[int]map[int]SiteStructSummary),
 	}
 }

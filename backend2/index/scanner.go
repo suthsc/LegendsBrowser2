@@ -45,6 +45,8 @@ var hfFields = map[string]bool{
 	"plotters_hfid": true, "saboteur_hfid": true,
 	"convicted_hfid": true, "convicter_hfid": true,
 	"corrupt_convicter_hfid": true, "implicated_hfid": true,
+	// hf-hf link events (plus file uses <hf> and <hf_target>)
+	"hf": true, "hf_target": true,
 }
 
 // siteFields are XML element names that carry a site ID in events.
@@ -112,11 +114,7 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 				return err
 			}
 		case "sites":
-			if err := scanCollection(d, "site", func(offset int64, nodes map[string]string) {
-				id := parseInt(nodes["id"])
-				idx.SiteOffset[id] = offset
-				idx.Site[id] = &Summary{Id: id, Name: nodes["name"], Sub: nodes["type"]}
-			}); err != nil {
+			if err := scanSitesWithStructures(d, idx); err != nil {
 				return err
 			}
 		case "entities":
@@ -308,8 +306,10 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 				// Plus file uses different field names for routing (histfig, site, entity
 				// vs hfid/hist_figure_id, site_id, entity_id in base). Add any routing
 				// entries the base scan missed — appendUniq prevents duplicates.
-				if hfid := parseInt(nodes["histfig"]); hfid >= 0 {
-					idx.EventsByHf[hfid] = appendUniq(idx.EventsByHf[hfid], id)
+				for _, hfKey := range []string{"histfig", "hf", "hf_target"} {
+					if hfid := parseInt(nodes[hfKey]); hfid >= 0 {
+						idx.EventsByHf[hfid] = appendUniq(idx.EventsByHf[hfid], id)
+					}
 				}
 				if siteid := parseInt(nodes["site"]); siteid >= 0 {
 					idx.EventsBySite[siteid] = appendUniq(idx.EventsBySite[siteid], id)
@@ -350,6 +350,107 @@ func BuildIndex(file string, progress func(int64)) (*WorldIndex, error) {
 	}
 
 	return idx, nil
+}
+
+// scanSitesWithStructures scans the <sites> collection, recording site offsets
+// and summaries, and also indexing structure names into idx.SiteStructure.
+// Called with the decoder positioned just after the opening <sites> tag (depth=0).
+func scanSitesWithStructures(d *xml.Decoder, idx *WorldIndex) error {
+	// depth counts open elements below <sites>:
+	//   0 = inside <sites>
+	//   1 = inside <site>      (direct child of <sites>)
+	//   2 = inside <name> etc  (direct children of <site>)
+	//   3 = inside <structure> (inside <structures>)
+	//   4 = inside <local_id>  (children of <structure>)
+	depth := 0
+	siteId := -1
+	siteOffset := int64(0)
+	siteName := ""
+	siteType := ""
+	var curElem string
+
+	structLocalId := -1
+	structName := ""
+	structEntityId := -1
+
+	for {
+		offset := d.InputOffset()
+		tok, err := d.Token()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			depth++
+			curElem = t.Name.Local
+			switch depth {
+			case 1: // <site>
+				siteOffset = offset
+				siteId = -1
+				siteName = ""
+				siteType = ""
+			case 3: // <structure> (inside <structures>)
+				if t.Name.Local == "structure" {
+					structLocalId = -1
+					structName = ""
+					structEntityId = -1
+				}
+			}
+
+		case xml.CharData:
+			text := strings.TrimSpace(string(t))
+			if text == "" {
+				break
+			}
+			switch depth {
+			case 2: // direct child of <site>
+				switch curElem {
+				case "id":
+					siteId = parseInt(text)
+				case "name":
+					siteName = text
+				case "type":
+					siteType = text
+				}
+			case 4: // child of <structure>
+				switch curElem {
+				case "local_id":
+					structLocalId = parseInt(text)
+				case "name":
+					structName = text
+				case "entity_id":
+					structEntityId = parseInt(text)
+				}
+			}
+
+		case xml.EndElement:
+			switch depth {
+			case 1: // </site>
+				if siteId >= 0 {
+					idx.SiteOffset[siteId] = siteOffset
+					idx.Site[siteId] = &Summary{Id: siteId, Name: siteName, Sub: siteType}
+				}
+			case 3: // </structure>
+				if t.Name.Local == "structure" && siteId >= 0 && structLocalId >= 0 && structName != "" {
+					if _, ok := idx.SiteStructure[siteId]; !ok {
+						idx.SiteStructure[siteId] = make(map[int]SiteStructSummary)
+					}
+					idx.SiteStructure[siteId][structLocalId] = SiteStructSummary{
+						Name:     structName,
+						EntityId: structEntityId,
+					}
+				}
+			}
+			depth--
+			curElem = ""
+			if depth < 0 {
+				return nil
+			}
+		}
+	}
 }
 
 // scanCollection reads child elements of the current collection element,
