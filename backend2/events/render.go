@@ -3,6 +3,8 @@ package events
 import (
 	"fmt"
 	"html/template"
+	"log"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -75,8 +77,14 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = renderAddHfHfLink(nodes, c)
 	case "add hf site link":
 		s = renderAddHfSiteLink(nodes, c)
+	case "remove hf site link":
+		s = renderRemoveHfSiteLink(nodes, c)
 	case "hf convicted":
 		s = renderHfConvicted(nodes, c)
+	case "hf reunion":
+		s = renderHfReunion(nodes, c)
+	case "gamble":
+		s = renderGamble(nodes, c)
 	case "first contact":
 		s = c.entity(intNode(nodes, "contactor_enid")) + " made first contact with " + c.entity(intNode(nodes, "contacted_enid")) +
 			c.site(intNode(nodes, "site_id"), " at")
@@ -108,7 +116,7 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 	case "change hf body state":
 		s = c.hf(intNode(nodes, "hfid")) + " was entombed" + c.site(intNode(nodes, "site_id"), " in")
 	default:
-		s = renderGeneric(nodes)
+		s = renderGeneric(nodes, c)
 	}
 	return template.HTML(s + ".")
 }
@@ -701,13 +709,163 @@ func articled(s string) string {
 	return "a " + s
 }
 
-// renderGeneric produces a minimal fallback: "type: key=val ..."
-func renderGeneric(n map[string]string) string {
+// field sets used by renderGeneric to resolve links for unhandled event types.
+var genericHfFields = map[string]bool{
+	"hfid": true, "histfig": true, "hf": true, "hf_target": true,
+	"group_1_hfid": true, "group_2_hfid": true,
+	"gambler_hfid": true, "convicted_hfid": true,
+	"slayer_hfid": true, "attacker_hfid": true, "defender_hfid": true,
+	"woundee_hfid": true, "wounder_hfid": true,
+	"target_hfid": true, "snatcher_hfid": true,
+}
+var genericSiteFields = map[string]bool{
+	"site_id": true, "site": true,
+}
+var genericEntityFields = map[string]bool{
+	"civ_id": true, "civ": true, "entity_id": true, "entity": true,
+}
+
+// renderGeneric produces a fallback for unhandled event types. It logs the
+// event fields to stderr and appends linked HF/site/entity context to the HTML
+// so users can navigate to involved objects even without a proper render.
+func renderGeneric(n map[string]string, c *Context) string {
 	t := n["type"]
 	if t == "" {
 		t = "unknown event"
 	}
-	return strings.Title(strings.ReplaceAll(t, "_", " "))
+
+	// Log for diagnostics — helps identify unhandled types and their fields.
+	keys := make([]string, 0, len(n))
+	for k := range n {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var fieldParts []string
+	for _, k := range keys {
+		if v := n[k]; v != "" {
+			fieldParts = append(fieldParts, k+"="+v)
+		}
+	}
+	log.Printf("unhandled event type=%q %s", t, strings.Join(fieldParts, " "))
+
+	label := strings.Title(strings.ReplaceAll(t, "_", " "))
+
+	// Collect linked context for any recognised id fields.
+	seen := map[string]bool{}
+	var parts []string
+	for _, k := range keys {
+		v := n[k]
+		if v == "" || k == "type" || k == "year" || k == "seconds72" {
+			continue
+		}
+		// Handle comma-separated multi-values (e.g. group_2_hfid).
+		for _, tok := range strings.Split(v, ",") {
+			tok = strings.TrimSpace(tok)
+			id, err := strconv.Atoi(tok)
+			if err != nil || id < 0 {
+				continue
+			}
+			key := k + ":" + tok
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			switch {
+			case genericHfFields[k]:
+				parts = append(parts, c.hf(id))
+			case genericSiteFields[k]:
+				parts = append(parts, c.site(id, ""))
+			case genericEntityFields[k]:
+				parts = append(parts, c.entity(id))
+			}
+		}
+	}
+	if len(parts) > 0 {
+		return label + " [" + strings.Join(parts, ", ") + "]"
+	}
+	return label
+}
+
+func renderRemoveHfSiteLink(n map[string]string, c *Context) string {
+	hf := c.hf(intNode(n, "histfig"))
+	siteId := intNode(n, "site")
+	structId := intNode(n, "structure")
+	civId := intNode(n, "civ")
+	linkType := n["link_type"]
+
+	structDisplay := ""
+	if structId >= 0 {
+		if structs, ok := c.Idx.SiteStructure[siteId]; ok {
+			if ss, ok := structs[structId]; ok {
+				structDisplay = strings.Title(ss.Name)
+				if civId >= 0 {
+					structDisplay += " of " + c.entity(civId)
+				}
+			}
+		}
+	}
+
+	switch linkType {
+	case "occupation":
+		if structDisplay != "" {
+			return hf + " stopped working at " + structDisplay + c.site(siteId, " in")
+		}
+		return hf + " stopped working" + c.site(siteId, " in")
+	case "seat_of_power":
+		if structDisplay != "" {
+			return hf + " no longer ruled from " + structDisplay + c.site(siteId, " in")
+		}
+		return hf + " lost their seat of power" + c.site(siteId, " in")
+	}
+	return hf + " severed a link to" + c.site(siteId, " ")
+}
+
+func renderHfReunion(n map[string]string, c *Context) string {
+	h := c.hf(intNode(n, "group_1_hfid"))
+	siteId := intNode(n, "site_id")
+	regionId := intNode(n, "subregion_id")
+
+	var others []string
+	for _, idStr := range strings.Split(n["group_2_hfid"], ",") {
+		idStr = strings.TrimSpace(idStr)
+		if id, err := strconv.Atoi(idStr); err == nil && id >= 0 {
+			others = append(others, c.hf(id))
+		}
+	}
+	who := andList(others)
+	if who == "" {
+		who = "others"
+	}
+	return h + " was reunited with " + who + c.location(siteId, " in", regionId, " in")
+}
+
+func renderGamble(n map[string]string, c *Context) string {
+	hf := c.hf(intNode(n, "gambler_hfid"))
+	siteId := intNode(n, "site_id")
+	structId := intNode(n, "structure_id")
+	oldAcc := intNode(n, "old_account")
+	newAcc := intNode(n, "new_account")
+
+	outcome := "gambled"
+	if oldAcc != -1 && newAcc != -1 {
+		if newAcc > oldAcc {
+			outcome = "did well gambling"
+		} else if newAcc < oldAcc {
+			outcome = "did poorly gambling"
+		} else {
+			outcome = "broke even gambling"
+		}
+	}
+
+	s := hf + " " + outcome + c.site(siteId, " in")
+	if structId >= 0 {
+		if structs, ok := c.Idx.SiteStructure[siteId]; ok {
+			if ss, ok := structs[structId]; ok {
+				s += " at " + strings.Title(ss.Name)
+			}
+		}
+	}
+	return s
 }
 
 func renderHfConvicted(n map[string]string, c *Context) string {
