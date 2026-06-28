@@ -283,6 +283,24 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 			}); err != nil {
 				return err
 			}
+		case "musical_forms":
+			if err := scanCollection(d, "musical_form", func(_ int64, nodes map[string]string) {
+				idx.MusicalFormName[parseInt(nodes["id"])] = nodes["name"]
+			}); err != nil {
+				return err
+			}
+		case "dance_forms":
+			if err := scanCollection(d, "dance_form", func(_ int64, nodes map[string]string) {
+				idx.DanceFormName[parseInt(nodes["id"])] = nodes["name"]
+			}); err != nil {
+				return err
+			}
+		case "poetic_forms":
+			if err := scanCollection(d, "poetic_form", func(_ int64, nodes map[string]string) {
+				idx.PoeticFormName[parseInt(nodes["id"])] = nodes["name"]
+			}); err != nil {
+				return err
+			}
 		case "historical_events":
 			if err := scanCollection(d, "historical_event", func(offset int64, nodes map[string]string) {
 				id := parseInt(nodes["id"])
@@ -407,6 +425,8 @@ func scanEntitiesPlus(d *xml.Decoder, idx *WorldIndex) error {
 	entityId := -1
 	occasionId := -1
 	scheduleId := -1
+	var curFeatureType string
+	curFeatureRef := -1
 	var path []string // element name stack below <entity>
 
 	for {
@@ -421,9 +441,10 @@ func scanEntitiesPlus(d *xml.Decoder, idx *WorldIndex) error {
 		case xml.StartElement:
 			depth++
 			path = append(path, t.Name.Local)
-			if depth == 1 && t.Name.Local == "entity" {
-				offset := d.InputOffset() - int64(len(t.Name.Local)+2) // approx; fine for offset store
-				_ = offset // will be captured via text below
+			// Reset current feature state when entering a new <feature> element.
+			if len(path) == 4 && t.Name.Local == "feature" {
+				curFeatureType = ""
+				curFeatureRef = -1
 			}
 		case xml.CharData:
 			text := strings.TrimSpace(string(t))
@@ -470,8 +491,31 @@ func scanEntitiesPlus(d *xml.Decoder, idx *WorldIndex) error {
 						}
 					}
 				}
+			case 5: // child of <feature> (inside <schedule>)
+				if path[len(path)-2] == "feature" {
+					switch elem {
+					case "type":
+						curFeatureType = text
+					case "reference":
+						curFeatureRef = parseInt(text)
+					}
+				}
 			}
 		case xml.EndElement:
+			// Save completed feature when leaving </feature>.
+			if len(path) == 4 && path[len(path)-1] == "feature" &&
+				curFeatureType != "" && entityId >= 0 && occasionId >= 0 && scheduleId >= 0 {
+				if idx.EntityScheduleFeatures[entityId] == nil {
+					idx.EntityScheduleFeatures[entityId] = make(map[int]map[int][]ScheduleFeature)
+				}
+				if idx.EntityScheduleFeatures[entityId][occasionId] == nil {
+					idx.EntityScheduleFeatures[entityId][occasionId] = make(map[int][]ScheduleFeature)
+				}
+				idx.EntityScheduleFeatures[entityId][occasionId][scheduleId] = append(
+					idx.EntityScheduleFeatures[entityId][occasionId][scheduleId],
+					ScheduleFeature{Type: curFeatureType, Ref: curFeatureRef},
+				)
+			}
 			if len(path) > 0 {
 				path = path[:len(path)-1]
 			}

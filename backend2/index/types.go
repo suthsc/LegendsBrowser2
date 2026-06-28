@@ -66,8 +66,20 @@ type WorldIndex struct {
 	WrittenContentName map[int]string
 
 	// Entity occasion and schedule lookup (from plus file).
-	EntityOccasionName map[int]map[int]string    // entity_id -> occasion_id -> name
-	EntityScheduleType map[int]map[int]map[int]string // entity_id -> occasion_id -> schedule_id -> type
+	EntityOccasionName     map[int]map[int]string             // entity_id -> occasion_id -> name
+	EntityScheduleType     map[int]map[int]map[int]string     // entity_id -> occasion_id -> schedule_id -> type
+	EntityScheduleFeatures map[int]map[int]map[int][]ScheduleFeature // entity_id -> occasion_id -> schedule_id -> features
+
+	// Art form names (from plus file).
+	MusicalFormName map[int]string
+	DanceFormName   map[int]string
+	PoeticFormName  map[int]string
+}
+
+// ScheduleFeature represents one feature element from an entity occasion schedule.
+type ScheduleFeature struct {
+	Type string // e.g. "storytelling", "dance_performance", "candles"
+	Ref  int    // form id, hf id, or hist event id; -1 if unused
 }
 
 func NewWorldIndex(file string) *WorldIndex {
@@ -97,7 +109,11 @@ func NewWorldIndex(file string) *WorldIndex {
 		KillsByHf:          make(map[int][]int),
 		EventPlusOffset:    make(map[int]int64),
 		WrittenContentName: make(map[int]string),
-		EntityOccasionName: make(map[int]map[int]string),
-		EntityScheduleType: make(map[int]map[int]map[int]string),
+		EntityOccasionName:     make(map[int]map[int]string),
+		EntityScheduleType:     make(map[int]map[int]map[int]string),
+		EntityScheduleFeatures: make(map[int]map[int]map[int][]ScheduleFeature),
+		MusicalFormName:        make(map[int]string),
+		DanceFormName:          make(map[int]string),
+		PoeticFormName:         make(map[int]string),
 	}
 }

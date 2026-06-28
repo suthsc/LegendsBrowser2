@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/robertjanetzko/LegendsBrowser2/backend2/index"
+	"github.com/robertjanetzko/LegendsBrowser2/backend2/model"
 )
 
 // Render converts a flat event node map (from DecodeEventNodes) into a
@@ -54,6 +55,13 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = renderWrittenContentComposed(nodes, c)
 	case "competition":
 		s = renderCompetition(nodes, c)
+	case "ceremony", "performance", "procession":
+		s = occasionBase(intNode(nodes, "civ_id"), intNode(nodes, "site_id"),
+			intNode(nodes, "occasion_id"), intNode(nodes, "schedule_id"), c) +
+			renderFeatures(intNode(nodes, "civ_id"), intNode(nodes, "occasion_id"),
+				intNode(nodes, "schedule_id"), c)
+	case "creature devoured":
+		s = renderCreatureDevoured(nodes, c)
 	case "hf died in entity conflict":
 		s = c.hf(intNode(nodes, "hfid")) + " died in conflict"
 	case "site taken over":
@@ -493,23 +501,11 @@ func renderItemStolen(n map[string]string, c *Context) string {
 
 func renderCompetition(n map[string]string, c *Context) string {
 	civId := intNode(n, "civ_id")
-	siteId := intNode(n, "site_id")
 	occasionId := intNode(n, "occasion_id")
 	scheduleId := intNode(n, "schedule_id")
 	winnerHfid := intNode(n, "winner_hfid")
 
-	oName := ""
-	sType := "competition"
-	if occasions, ok := c.Idx.EntityOccasionName[civId]; ok {
-		oName = occasions[occasionId]
-	}
-	if byOcc, ok := c.Idx.EntityScheduleType[civId]; ok {
-		if bySchedule, ok := byOcc[occasionId]; ok {
-			if t, ok := bySchedule[scheduleId]; ok {
-				sType = strings.ReplaceAll(t, "_", " ")
-			}
-		}
-	}
+	s := occasionBase(civId, intNode(n, "site_id"), occasionId, scheduleId, c)
 
 	var competitors []string
 	for _, part := range strings.Split(n["competitor_hfid"], ",") {
@@ -517,11 +513,6 @@ func renderCompetition(n map[string]string, c *Context) string {
 		if id, err := strconv.Atoi(part); err == nil && id >= 0 {
 			competitors = append(competitors, c.hf(id))
 		}
-	}
-
-	s := c.entity(civId) + " held a " + sType + c.location(siteId, " in", -1, "")
-	if oName != "" {
-		s += " as part of " + oName
 	}
 	if len(competitors) > 0 {
 		verb := "was"
@@ -534,6 +525,158 @@ func renderCompetition(n map[string]string, c *Context) string {
 		s += ". " + c.hf(winnerHfid) + " was the victor"
 	}
 	return s
+}
+
+// occasionBase builds the shared opening clause for competition/ceremony/performance/procession events.
+func occasionBase(civId, siteId, occasionId, scheduleId int, c *Context) string {
+	sType := "event"
+	if byOcc, ok := c.Idx.EntityScheduleType[civId]; ok {
+		if bySchedule, ok := byOcc[occasionId]; ok {
+			if t, ok := bySchedule[scheduleId]; ok {
+				sType = strings.ReplaceAll(t, "_", " ")
+			}
+		}
+	}
+	oName := ""
+	if occasions, ok := c.Idx.EntityOccasionName[civId]; ok {
+		oName = occasions[occasionId]
+	}
+	s := c.entity(civId) + " held a " + sType + c.location(siteId, " in", -1, "")
+	if oName != "" {
+		s += " as part of " + oName
+	}
+	return s
+}
+
+// renderFeatures builds the feature clause ". The event features X, Y, and Z".
+func renderFeatures(civId, occasionId, scheduleId int, c *Context) string {
+	feats, ok := c.Idx.EntityScheduleFeatures[civId]
+	if !ok {
+		return ""
+	}
+	byOcc, ok := feats[occasionId]
+	if !ok {
+		return ""
+	}
+	list, ok := byOcc[scheduleId]
+	if !ok || len(list) == 0 {
+		return ""
+	}
+	var parts []string
+	for _, f := range list {
+		parts = append(parts, renderFeature(f, c))
+	}
+	return ". The event features " + andList(parts)
+}
+
+func renderFeature(f index.ScheduleFeature, c *Context) string {
+	switch f.Type {
+	case "storytelling":
+		if f.Ref >= 0 {
+			if offset, ok := c.Idx.EventOffset[f.Ref]; ok {
+				if nodes, err := model.DecodeEventNodes(c.Idx.File, offset); err == nil {
+					year := intNode(nodes, "year")
+					evText := strings.TrimSuffix(string(Render(nodes, c.Idx)), ".")
+					return "a telling of the story of " + evText +
+						" in " + dfTime(year, nodes["seconds72"])
+				}
+			}
+		}
+		return "a story recital"
+	case "musical_performance":
+		if f.Ref >= 0 {
+			if name, ok := c.Idx.MusicalFormName[f.Ref]; ok {
+				return "a performance of " + name
+			}
+		}
+		return "a musical performance"
+	case "dance_performance":
+		if f.Ref >= 0 {
+			if name, ok := c.Idx.DanceFormName[f.Ref]; ok {
+				return "a performance of " + name
+			}
+		}
+		return "a dance performance"
+	case "poetry_recital":
+		if f.Ref >= 0 {
+			if name, ok := c.Idx.PoeticFormName[f.Ref]; ok {
+				return "a recital of " + name
+			}
+		}
+		return "a poetry recital"
+	case "images":
+		if f.Ref >= 0 {
+			return "images of " + c.hf(f.Ref)
+		}
+		return "images"
+	case "incense_burning":
+		return "incense"
+	default:
+		return strings.ReplaceAll(f.Type, "_", " ")
+	}
+}
+
+func renderCreatureDevoured(n map[string]string, c *Context) string {
+	siteId := intNode(n, "site_id")
+	if siteId == -1 {
+		siteId = intNode(n, "site")
+	}
+	victim := intNode(n, "victim")
+	var prey string
+	if victim >= 0 {
+		prey = c.hf(victim)
+	} else if r := n["race"]; r != "" {
+		prey = articled(strings.ReplaceAll(r, "_", " "))
+	} else {
+		prey = "a creature"
+	}
+	s := c.hf(intNode(n, "eater")) + " devoured " + prey
+	if entityId := intNode(n, "entity"); entityId >= 0 {
+		s += " of " + c.entity(entityId)
+	}
+	return s + c.location(siteId, " in", -1, "")
+}
+
+// dfTime returns "the [season] of [year]" or just "[year]" when seconds <= 0.
+func dfTime(year int, secs string) string {
+	s, _ := strconv.Atoi(secs)
+	if s <= 0 {
+		return fmt.Sprintf("%d", year)
+	}
+	return "the " + dfSeason(s) + " of " + fmt.Sprintf("%d", year)
+}
+
+func dfSeason(seconds int) string {
+	month := seconds % 100800
+	season := seconds % 403200
+	if season < 100800 {
+		if month < 33600 {
+			return "early spring"
+		} else if month < 67200 {
+			return "mid spring"
+		}
+		return "late spring"
+	} else if season < 201600 {
+		if month < 33600 {
+			return "early summer"
+		} else if month < 67200 {
+			return "mid summer"
+		}
+		return "late summer"
+	} else if season < 302400 {
+		if month < 33600 {
+			return "early autumn"
+		} else if month < 67200 {
+			return "mid autumn"
+		}
+		return "late autumn"
+	}
+	if month < 33600 {
+		return "early winter"
+	} else if month < 67200 {
+		return "mid winter"
+	}
+	return "late winter"
 }
 
 func renderWrittenContentComposed(n map[string]string, c *Context) string {

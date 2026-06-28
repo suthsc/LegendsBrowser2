@@ -46,6 +46,19 @@ The codebase has two independent Go modules:
 - **World loading**: XML parsing is done in two passes — `legends.xml` then optionally `legends_plus.xml` (DFHack export). Loading is async; `server/loading.go` polls progress.
 - **Code generation**: `backend/model/model.go` has a `// Code generated` header — do not hand-edit it. Changes to DF world object structure go through `analyze/`.
 
+## Code Exploration
+
+**Prefer `codebase-memory-mcp` tools over `grep`/`find` for code exploration.** The MCP graph tools return precise structural results far more efficiently than text search.
+
+```
+search_graph(name_pattern="...")       # find functions/types by name
+trace_path(function_name="...", ...)   # follow call chains
+get_code_snippet(qualified_name="...")  # read exact source for a symbol
+search_code(pattern="...")             # text search as a fallback
+```
+
+Use `grep`/`find` only for non-code files (XML, configs, templates) or when the MCP index is not available.
+
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
 ## Beads Issue Tracker
