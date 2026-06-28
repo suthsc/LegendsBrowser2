@@ -124,7 +124,9 @@ func (c *Context) artifact(id int) string {
 	if id == -1 {
 		return "an unknown artifact"
 	}
-	// Artifacts aren't in the summary index yet; just show the id.
+	if s, ok := c.Idx.Artifact[id]; ok && s.Name != "" {
+		return fmt.Sprintf(`<a class="artifact" href="/artifact/%d">%s</a>`, id, template.HTMLEscapeString(s.Name))
+	}
 	return fmt.Sprintf("artifact #%d", id)
 }
 

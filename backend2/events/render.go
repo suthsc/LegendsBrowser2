@@ -3,6 +3,7 @@ package events
 import (
 	"fmt"
 	"html/template"
+	"strconv"
 	"strings"
 
 	"github.com/robertjanetzko/LegendsBrowser2/backend2/index"
@@ -51,6 +52,8 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = renderHfDestroyedSite(nodes, c)
 	case "written content composed":
 		s = renderWrittenContentComposed(nodes, c)
+	case "competition":
+		s = renderCompetition(nodes, c)
 	case "hf died in entity conflict":
 		s = c.hf(intNode(nodes, "hfid")) + " died in conflict"
 	case "site taken over":
@@ -335,7 +338,7 @@ func renderHfDied(n map[string]string, c *Context) string {
 func renderArtifactCreated(n map[string]string, c *Context) string {
 	a := c.artifact(intNode(n, "artifact_id"))
 	h := c.hf(intNode(n, "hist_figure_id"))
-	s := c.site(intNode(n, "site_id"), " in ")
+	s := c.site(intNode(n, "site_id"), " in")
 	if n["name_only"] == "" || n["name_only"] == "false" {
 		return h + " created " + a + s
 	}
@@ -484,6 +487,51 @@ func renderItemStolen(n map[string]string, c *Context) string {
 	s := item + " was stolen" + c.location(siteId, " from", -1, "") + " by " + thief
 	if stash != -1 {
 		s += " and brought" + c.site(stash, " to")
+	}
+	return s
+}
+
+func renderCompetition(n map[string]string, c *Context) string {
+	civId := intNode(n, "civ_id")
+	siteId := intNode(n, "site_id")
+	occasionId := intNode(n, "occasion_id")
+	scheduleId := intNode(n, "schedule_id")
+	winnerHfid := intNode(n, "winner_hfid")
+
+	oName := ""
+	sType := "competition"
+	if occasions, ok := c.Idx.EntityOccasionName[civId]; ok {
+		oName = occasions[occasionId]
+	}
+	if byOcc, ok := c.Idx.EntityScheduleType[civId]; ok {
+		if bySchedule, ok := byOcc[occasionId]; ok {
+			if t, ok := bySchedule[scheduleId]; ok {
+				sType = strings.ReplaceAll(t, "_", " ")
+			}
+		}
+	}
+
+	var competitors []string
+	for _, part := range strings.Split(n["competitor_hfid"], ",") {
+		part = strings.TrimSpace(part)
+		if id, err := strconv.Atoi(part); err == nil && id >= 0 {
+			competitors = append(competitors, c.hf(id))
+		}
+	}
+
+	s := c.entity(civId) + " held a " + sType + c.location(siteId, " in", -1, "")
+	if oName != "" {
+		s += " as part of " + oName
+	}
+	if len(competitors) > 0 {
+		verb := "was"
+		if len(competitors) > 1 {
+			verb = "were"
+		}
+		s += ". Competing " + verb + " " + andList(competitors)
+	}
+	if winnerHfid >= 0 {
+		s += ". " + c.hf(winnerHfid) + " was the victor"
 	}
 	return s
 }

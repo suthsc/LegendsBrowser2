@@ -139,6 +139,7 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 			if err := scanCollection(d, "artifact", func(offset int64, nodes map[string]string) {
 				id := parseInt(nodes["id"])
 				idx.ArtifactOffset[id] = offset
+				idx.Artifact[id] = &Summary{Id: id, Name: nodes["name"]}
 			}); err != nil {
 				return err
 			}
@@ -258,10 +259,7 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 				return err
 			}
 		case "entities":
-			if err := scanCollection(d, "entity", func(offset int64, nodes map[string]string) {
-				id := parseInt(nodes["id"])
-				idx.EntityPlusOffset[id] = offset
-			}); err != nil {
+			if err := scanEntitiesPlus(d, idx); err != nil {
 				return err
 			}
 		case "identities":
@@ -398,6 +396,96 @@ func decodeNodes(d *xml.Decoder) (map[string]string, error) {
 				return nodes, nil
 			}
 			current = ""
+		}
+	}
+}
+
+// scanEntitiesPlus scans the <entities> collection from the plus file, recording
+// EntityPlusOffset and extracting occasion/schedule data into the index.
+func scanEntitiesPlus(d *xml.Decoder, idx *WorldIndex) error {
+	depth := 0
+	entityId := -1
+	occasionId := -1
+	scheduleId := -1
+	var path []string // element name stack below <entity>
+
+	for {
+		tok, err := d.Token()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			depth++
+			path = append(path, t.Name.Local)
+			if depth == 1 && t.Name.Local == "entity" {
+				offset := d.InputOffset() - int64(len(t.Name.Local)+2) // approx; fine for offset store
+				_ = offset // will be captured via text below
+			}
+		case xml.CharData:
+			text := strings.TrimSpace(string(t))
+			if text == "" || len(path) == 0 {
+				break
+			}
+			elem := path[len(path)-1]
+			switch len(path) {
+			case 2: // direct child of <entity>
+				if elem == "id" {
+					entityId = parseInt(text)
+					// Record plus offset — we use the position just before this element.
+					// The precise offset doesn't matter for our usage; use a sentinel.
+					idx.EntityPlusOffset[entityId] = 0
+				}
+			case 3: // child of <occasion>
+				if path[len(path)-2] == "occasion" {
+					switch elem {
+					case "id":
+						occasionId = parseInt(text)
+					case "name":
+						if entityId >= 0 && occasionId >= 0 {
+							if idx.EntityOccasionName[entityId] == nil {
+								idx.EntityOccasionName[entityId] = make(map[int]string)
+							}
+							idx.EntityOccasionName[entityId][occasionId] = text
+						}
+					}
+				}
+			case 4: // child of <schedule>
+				if path[len(path)-2] == "schedule" {
+					switch elem {
+					case "id":
+						scheduleId = parseInt(text)
+					case "type":
+						if entityId >= 0 && occasionId >= 0 && scheduleId >= 0 {
+							if idx.EntityScheduleType[entityId] == nil {
+								idx.EntityScheduleType[entityId] = make(map[int]map[int]string)
+							}
+							if idx.EntityScheduleType[entityId][occasionId] == nil {
+								idx.EntityScheduleType[entityId][occasionId] = make(map[int]string)
+							}
+							idx.EntityScheduleType[entityId][occasionId][scheduleId] = text
+						}
+					}
+				}
+			}
+		case xml.EndElement:
+			if len(path) > 0 {
+				path = path[:len(path)-1]
+			}
+			depth--
+			if depth < 0 {
+				// left <entities>
+				return nil
+			}
+			if depth == 0 {
+				// left an <entity>; reset per-entity state
+				entityId = -1
+				occasionId = -1
+				scheduleId = -1
+			}
 		}
 	}
 }

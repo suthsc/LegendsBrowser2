@@ -95,7 +95,12 @@ func DecodeEventNodes(file string, offset int64) (map[string]string, error) {
 			current = t.Name.Local
 		case xml.CharData:
 			if depth == 2 && current != "" {
-				nodes[current] = strings.TrimSpace(string(t))
+				text := strings.TrimSpace(string(t))
+				if existing, ok := nodes[current]; ok {
+					nodes[current] = existing + "," + text
+				} else {
+					nodes[current] = text
+				}
 			}
 		case xml.EndElement:
 			depth--

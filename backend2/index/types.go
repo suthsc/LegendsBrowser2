@@ -44,10 +44,11 @@ type WorldIndex struct {
 	MountainPeakOffset map[int]int64
 
 	// Tiny summaries for list pages and link labels.
-	Hf     map[int]*Summary
-	Site   map[int]*Summary
-	Entity map[int]*Summary
-	Region map[int]*Summary
+	Hf       map[int]*Summary
+	Site     map[int]*Summary
+	Entity   map[int]*Summary
+	Region   map[int]*Summary
+	Artifact map[int]*Summary
 
 	// Event routing: subject id -> sorted list of event ids.
 	Events         map[int]*EventSummary
@@ -63,6 +64,10 @@ type WorldIndex struct {
 
 	// WrittenContentName: written content id -> title string (from base XML).
 	WrittenContentName map[int]string
+
+	// Entity occasion and schedule lookup (from plus file).
+	EntityOccasionName map[int]map[int]string    // entity_id -> occasion_id -> name
+	EntityScheduleType map[int]map[int]map[int]string // entity_id -> occasion_id -> schedule_id -> type
 }
 
 func NewWorldIndex(file string) *WorldIndex {
@@ -84,6 +89,7 @@ func NewWorldIndex(file string) *WorldIndex {
 		Site:               make(map[int]*Summary),
 		Entity:             make(map[int]*Summary),
 		Region:             make(map[int]*Summary),
+		Artifact:           make(map[int]*Summary),
 		Events:             make(map[int]*EventSummary),
 		EventsByHf:         make(map[int][]int),
 		EventsBySite:       make(map[int][]int),
@@ -91,5 +97,7 @@ func NewWorldIndex(file string) *WorldIndex {
 		KillsByHf:          make(map[int][]int),
 		EventPlusOffset:    make(map[int]int64),
 		WrittenContentName: make(map[int]string),
+		EntityOccasionName: make(map[int]map[int]string),
+		EntityScheduleType: make(map[int]map[int]map[int]string),
 	}
 }
