@@ -1,6 +1,4 @@
-{{template "base" .}}
-{{define "title"}}Entities — Legends Browser 2{{end}}
-{{define "content"}}
+{{template "head" .}}
 <h1>Entities ({{len .Entities}})</h1>
 <table>
   <tr><th>Name</th><th>Type</th></tr>
@@ -8,4 +6,4 @@
   <tr><td><a href="/entity/{{.Id}}">{{if .Name}}{{.Name}}{{else}}<em>unnamed</em>{{end}}</a></td><td>{{.Sub}}</td></tr>
   {{end}}
 </table>
-{{end}}
+{{template "foot" .}}

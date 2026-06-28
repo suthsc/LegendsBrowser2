@@ -142,6 +142,7 @@ func (srv *DfServer) handleLoad(w http.ResponseWriter, r *http.Request) {
 	}
 
 	srv.render(w, "load.html", map[string]any{
+		"Title": "Load File — Legends Browser 2",
 		"Path":  path,
 		"Dirs":  dirs,
 		"Files": files,
@@ -151,6 +152,7 @@ func (srv *DfServer) handleLoad(w http.ResponseWriter, r *http.Request) {
 func (srv *DfServer) handleIndex(w http.ResponseWriter, r *http.Request) {
 	idx := srv.ctx.idx
 	srv.render(w, "index.html", map[string]any{
+		"Title":       "Legends Browser 2",
 		"HfCount":     len(idx.Hf),
 		"SiteCount":   len(idx.Site),
 		"EntityCount": len(idx.Entity),
@@ -165,7 +167,7 @@ func (srv *DfServer) handleHfList(w http.ResponseWriter, r *http.Request) {
 		summaries = append(summaries, s)
 	}
 	sort.Slice(summaries, func(i, j int) bool { return summaries[i].Name < summaries[j].Name })
-	srv.render(w, "hflist.html", map[string]any{"Hfs": summaries})
+	srv.render(w, "hflist.html", map[string]any{"Title": "Historical Figures", "Hfs": summaries})
 }
 
 func (srv *DfServer) handleHf(w http.ResponseWriter, r *http.Request) {
@@ -194,7 +196,12 @@ func (srv *DfServer) handleHf(w http.ResponseWriter, r *http.Request) {
 	// Collect events for this HF.
 	events := srv.resolveEvents(idx.EventsByHf[id])
 
+	title := hf.Name
+	if title == "" {
+		title = fmt.Sprintf("HF #%d", id)
+	}
 	srv.render(w, "hf.html", map[string]any{
+		"Title":  title + " — Legends Browser 2",
 		"Hf":     hf,
 		"Events": events,
 		"Idx":    idx,
@@ -208,7 +215,7 @@ func (srv *DfServer) handleSiteList(w http.ResponseWriter, r *http.Request) {
 		summaries = append(summaries, s)
 	}
 	sort.Slice(summaries, func(i, j int) bool { return summaries[i].Name < summaries[j].Name })
-	srv.render(w, "sitelist.html", map[string]any{"Sites": summaries})
+	srv.render(w, "sitelist.html", map[string]any{"Title": "Sites", "Sites": summaries})
 }
 
 func (srv *DfServer) handleSite(w http.ResponseWriter, r *http.Request) {
@@ -226,6 +233,7 @@ func (srv *DfServer) handleSite(w http.ResponseWriter, r *http.Request) {
 	}
 	events := srv.resolveEvents(idx.EventsBySite[id])
 	srv.render(w, "site.html", map[string]any{
+		"Title":  site.Name + " — Legends Browser 2",
 		"Site":   site,
 		"Events": events,
 		"Idx":    idx,
@@ -239,7 +247,7 @@ func (srv *DfServer) handleEntityList(w http.ResponseWriter, r *http.Request) {
 		summaries = append(summaries, s)
 	}
 	sort.Slice(summaries, func(i, j int) bool { return summaries[i].Name < summaries[j].Name })
-	srv.render(w, "entitylist.html", map[string]any{"Entities": summaries})
+	srv.render(w, "entitylist.html", map[string]any{"Title": "Entities", "Entities": summaries})
 }
 
 func (srv *DfServer) handleEntity(w http.ResponseWriter, r *http.Request) {
@@ -257,6 +265,7 @@ func (srv *DfServer) handleEntity(w http.ResponseWriter, r *http.Request) {
 	}
 	events := srv.resolveEvents(idx.EventsByEntity[id])
 	srv.render(w, "entity.html", map[string]any{
+		"Title":  entity.Name + " — Legends Browser 2",
 		"Entity": entity,
 		"Events": events,
 		"Idx":    idx,
@@ -277,6 +286,7 @@ func (srv *DfServer) handleEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	srv.render(w, "event.html", map[string]any{
+		"Title": fmt.Sprintf("Event #%d — Legends Browser 2", id),
 		"Nodes": nodes,
 		"Idx":   idx,
 	})

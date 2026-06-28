@@ -25,7 +25,10 @@ func newConvertReader(r io.Reader) *convertReader {
 
 func (c *convertReader) Read(b []byte) (int, error) {
 	n, err := c.r.Read(b)
-	if c.read == 0 && n > 35 {
+	// Only rewrite the encoding declaration when reading from the start of a
+	// file (buffer begins with "<?"). Mid-file seeks land on element tags, not
+	// declarations, so the patch must not fire there.
+	if c.read == 0 && n > 35 && b[0] == '<' && b[1] == '?' {
 		copy(b[30:35], []byte("UTF-8"))
 	}
 	c.read += n

@@ -1,6 +1,4 @@
-{{template "base" .}}
-{{define "title"}}{{if .Site.Name}}{{.Site.Name}}{{else}}Site #{{.Site.Id}}{{end}} — Legends Browser 2{{end}}
-{{define "content"}}
+{{template "head" .}}
 {{$idx := .Idx}}
 {{$site := .Site}}
 <h1>{{if $site.Name}}{{$site.Name}}{{else}}<em>unnamed</em>{{end}}</h1>
@@ -27,4 +25,4 @@
 {{else}}
 <p class="meta">No events found for this site.</p>
 {{end}}
-{{end}}
+{{template "foot" .}}

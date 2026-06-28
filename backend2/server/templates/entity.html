@@ -1,6 +1,4 @@
-{{template "base" .}}
-{{define "title"}}{{if .Entity.Name}}{{.Entity.Name}}{{else}}Entity #{{.Entity.Id}}{{end}} — Legends Browser 2{{end}}
-{{define "content"}}
+{{template "head" .}}
 {{$idx := .Idx}}
 {{$e := .Entity}}
 <h1>{{if $e.Name}}{{$e.Name}}{{else}}<em>unnamed</em>{{end}}</h1>
@@ -25,4 +23,4 @@
 {{else}}
 <p class="meta">No events found for this entity.</p>
 {{end}}
-{{end}}
+{{template "foot" .}}

@@ -1,6 +1,4 @@
-{{template "base" .}}
-{{define "title"}}Load File — Legends Browser 2{{end}}
-{{define "content"}}
+{{template "head" .}}
 <h1>Load Legends File</h1>
 <form method="POST" action="/load">
   <p>Enter the path to a <code>*-legends.xml</code> file:</p>
@@ -15,4 +13,4 @@
   {{range .Files}}<li>📄 <a href="#" onclick="document.querySelector('[name=file]').value='{{$.Path}}/{{.}}'; return false;">{{.}}</a></li>{{end}}
 </ul>
 {{end}}
-{{end}}
+{{template "foot" .}}

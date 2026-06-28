@@ -1,6 +1,4 @@
-{{template "base" .}}
-{{define "title"}}Event #{{index .Nodes "id"}} — Legends Browser 2{{end}}
-{{define "content"}}
+{{template "head" .}}
 {{$idx := .Idx}}
 {{$nodes := .Nodes}}
 <h1>Event #{{index $nodes "id"}}</h1>
@@ -14,4 +12,4 @@
   {{end}}
   {{end}}
 </table>
-{{end}}
+{{template "foot" .}}

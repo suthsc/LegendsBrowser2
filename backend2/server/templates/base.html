@@ -1,9 +1,9 @@
-{{define "base"}}<!DOCTYPE html>
+{{define "head"}}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{block "title" .}}Legends Browser 2{{end}}</title>
+<title>{{.Title}}</title>
 <style>
   body { font-family: sans-serif; margin: 0; background: #1a1a1a; color: #d4c4a0; }
   nav { background: #2a2018; padding: 0.5em 1em; border-bottom: 1px solid #4a3828; }
@@ -32,7 +32,10 @@
   <a href="/entities">Entities</a>
 </nav>
 <main>
-{{block "content" .}}{{end}}
+{{end}}
+
+{{define "foot"}}
 </main>
 </body>
-</html>{{end}}
+</html>
+{{end}}
