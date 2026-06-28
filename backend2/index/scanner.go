@@ -47,6 +47,8 @@ var hfFields = map[string]bool{
 	"corrupt_convicter_hfid": true, "implicated_hfid": true,
 	// hf-hf link events (plus file uses <hf> and <hf_target>)
 	"hf": true, "hf_target": true,
+	// remove hf hf link (base file uses hfid_target); reputation events use hfid1
+	"hfid_target": true, "hfid1": true,
 }
 
 // siteFields are XML element names that carry a site ID in events.
@@ -306,7 +308,7 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 				// Plus file uses different field names for routing (histfig, site, entity
 				// vs hfid/hist_figure_id, site_id, entity_id in base). Add any routing
 				// entries the base scan missed — appendUniq prevents duplicates.
-				for _, hfKey := range []string{"histfig", "hf", "hf_target"} {
+				for _, hfKey := range []string{"histfig", "hf", "hf_target", "hfid1", "hfid2"} {
 					if hfid := parseInt(nodes[hfKey]); hfid >= 0 {
 						idx.EventsByHf[hfid] = appendUniq(idx.EventsByHf[hfid], id)
 					}

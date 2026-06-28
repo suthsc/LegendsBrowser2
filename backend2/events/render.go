@@ -85,6 +85,20 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = renderHfReunion(nodes, c)
 	case "gamble":
 		s = renderGamble(nodes, c)
+	case "remove hf hf link":
+		s = renderRemoveHfHfLink(nodes, c)
+	case "hfs formed reputation relationship":
+		s = renderHfsFormedReputationRelationship(nodes, c)
+	case "field battle":
+		s = renderFieldBattle(nodes, c)
+	case "entity alliance formed":
+		s = renderEntityAllianceFormed(nodes, c)
+	case "reclaim site":
+		s = renderReclaimSite(nodes, c)
+	case "artifact claim formed":
+		s = renderArtifactClaimFormed(nodes, c)
+	case "created world construction":
+		s = renderCreatedWorldConstruction(nodes, c)
 	case "first contact":
 		s = c.entity(intNode(nodes, "contactor_enid")) + " made first contact with " + c.entity(intNode(nodes, "contacted_enid")) +
 			c.site(intNode(nodes, "site_id"), " at")
@@ -936,4 +950,107 @@ func renderAddHfSiteLink(n map[string]string, c *Context) string {
 		return hf + " took refuge at" + c.site(siteId, " ")
 	}
 	return hf + " established a link to" + c.site(siteId, " ")
+}
+
+func renderRemoveHfHfLink(n map[string]string, c *Context) string {
+	h := c.hf(intNode(n, "hfid"))
+	t := c.hf(intNode(n, "hfid_target"))
+	return h + " severed their relationship with " + t
+}
+
+func renderHfsFormedReputationRelationship(n map[string]string, c *Context) string {
+	h1 := c.hf(intNode(n, "hfid1"))
+	h2 := c.hf(intNode(n, "hfid2"))
+	rep12 := strings.ReplaceAll(n["hf_rep_1_of_2"], "_", " ")
+	rep21 := strings.ReplaceAll(n["hf_rep_2_of_1"], "_", " ")
+	siteId := intNode(n, "site_id")
+	s := h1 + " and " + h2 + " formed a reputation"
+	if rep12 != "" || rep21 != "" {
+		s += " ("
+		if rep12 != "" {
+			s += h1 + " saw " + h2 + " as " + articled(rep12)
+		}
+		if rep12 != "" && rep21 != "" {
+			s += "; "
+		}
+		if rep21 != "" {
+			s += h2 + " saw " + h1 + " as " + articled(rep21)
+		}
+		s += ")"
+	}
+	return s + c.site(siteId, " in")
+}
+
+func renderFieldBattle(n map[string]string, c *Context) string {
+	attGen := intNode(n, "attacker_general_hfid")
+	defGen := intNode(n, "defender_general_hfid")
+	attCiv := intNode(n, "attacker_civ_id")
+	defCiv := intNode(n, "defender_civ_id")
+	region := intNode(n, "subregion_id")
+
+	var attacker, defender string
+	if attGen >= 0 {
+		attacker = c.hf(attGen) + " of " + c.entity(attCiv)
+	} else {
+		attacker = c.entity(attCiv)
+	}
+	if defGen >= 0 {
+		defender = c.hf(defGen) + " of " + c.entity(defCiv)
+	} else {
+		defender = c.entity(defCiv)
+	}
+	s := attacker + " fought " + defender
+	if region >= 0 {
+		s += " in " + c.region(region)
+	}
+	return s
+}
+
+func renderEntityAllianceFormed(n map[string]string, c *Context) string {
+	initiator := c.entity(intNode(n, "initiating_enid"))
+	var joiners []string
+	for _, idStr := range strings.Split(n["joining_enid"], ",") {
+		idStr = strings.TrimSpace(idStr)
+		if id, err := strconv.Atoi(idStr); err == nil && id >= 0 {
+			joiners = append(joiners, c.entity(id))
+		}
+	}
+	return initiator + " formed an alliance with " + andList(joiners)
+}
+
+func renderReclaimSite(n map[string]string, c *Context) string {
+	return c.siteCiv(intNode(n, "site_civ_id"), intNode(n, "civ_id")) +
+		" reclaimed " + c.site(intNode(n, "site_id"), "")
+}
+
+func renderArtifactClaimFormed(n map[string]string, c *Context) string {
+	art := c.artifact(intNode(n, "artifact_id"))
+	claim := strings.ReplaceAll(n["claim"], "_", " ")
+	hfid := intNode(n, "hist_figure_id")
+	enid := intNode(n, "entity_id")
+
+	var claimant string
+	if hfid >= 0 {
+		claimant = c.hf(hfid)
+	} else if enid >= 0 {
+		claimant = c.entity(enid)
+	} else {
+		claimant = "someone"
+	}
+	suffix := ""
+	if claim != "" {
+		suffix = " as " + articled(claim)
+	}
+	return claimant + " claimed " + art + suffix
+}
+
+func renderCreatedWorldConstruction(n map[string]string, c *Context) string {
+	civ := c.siteCiv(intNode(n, "site_civ_id"), intNode(n, "civ_id"))
+	site1 := c.site(intNode(n, "site_id1"), "")
+	site2 := c.site(intNode(n, "site_id2"), "")
+	verb := "built"
+	if intNode(n, "master_wcid") >= 0 {
+		verb = "extended"
+	}
+	return civ + " " + verb + " a road between " + site1 + " and " + site2
 }
