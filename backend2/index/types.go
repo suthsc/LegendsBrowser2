@@ -1,0 +1,83 @@
+package index
+
+// Summary is a minimal in-memory record for one world object, used for list
+// pages and link labels without seeking into the file.
+type Summary struct {
+	Id   int
+	Name string
+	Sub  string // race (HF), site type, entity type, etc.
+}
+
+// EventSummary captures just enough about an event to build routing maps
+// (which HFs / sites / entities are involved) without keeping full event data.
+type EventSummary struct {
+	Id        int
+	Year      int
+	EventType string
+	HfIds     []int
+	SiteIds   []int
+	EntityIds []int
+}
+
+// WorldIndex holds byte offsets and tiny summaries for every object in the
+// legends XML files. It is built once during the index phase and kept in memory.
+type WorldIndex struct {
+	File     string
+	PlusFile string // empty when no legends_plus.xml found
+
+	// Base-file byte offsets: id -> offset of the opening element tag.
+	HfOffset       map[int]int64
+	SiteOffset     map[int]int64
+	EntityOffset   map[int]int64
+	EventOffset    map[int]int64
+	ArtifactOffset map[int]int64
+	RegionOffset   map[int]int64
+
+	// Plus-file byte offsets for merged types.
+	HfPlusOffset     map[int]int64
+	SitePlusOffset   map[int]int64
+	EntityPlusOffset map[int]int64
+
+	// Plus-only collection offsets.
+	IdentityOffset     map[int]int64
+	LandmassOffset     map[int]int64
+	MountainPeakOffset map[int]int64
+
+	// Tiny summaries for list pages and link labels.
+	Hf     map[int]*Summary
+	Site   map[int]*Summary
+	Entity map[int]*Summary
+	Region map[int]*Summary
+
+	// Event routing: subject id -> sorted list of event ids.
+	Events         map[int]*EventSummary
+	EventsByHf     map[int][]int
+	EventsBySite   map[int][]int
+	EventsByEntity map[int][]int
+}
+
+func NewWorldIndex(file string) *WorldIndex {
+	return &WorldIndex{
+		File:               file,
+		HfOffset:           make(map[int]int64),
+		SiteOffset:         make(map[int]int64),
+		EntityOffset:       make(map[int]int64),
+		EventOffset:        make(map[int]int64),
+		ArtifactOffset:     make(map[int]int64),
+		RegionOffset:       make(map[int]int64),
+		HfPlusOffset:       make(map[int]int64),
+		SitePlusOffset:     make(map[int]int64),
+		EntityPlusOffset:   make(map[int]int64),
+		IdentityOffset:     make(map[int]int64),
+		LandmassOffset:     make(map[int]int64),
+		MountainPeakOffset: make(map[int]int64),
+		Hf:                 make(map[int]*Summary),
+		Site:               make(map[int]*Summary),
+		Entity:             make(map[int]*Summary),
+		Region:             make(map[int]*Summary),
+		Events:             make(map[int]*EventSummary),
+		EventsByHf:         make(map[int][]int),
+		EventsBySite:       make(map[int][]int),
+		EventsByEntity:     make(map[int][]int),
+	}
+}

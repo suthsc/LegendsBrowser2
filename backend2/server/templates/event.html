@@ -1,0 +1,17 @@
+{{template "base" .}}
+{{define "title"}}Event #{{index .Nodes "id"}} — Legends Browser 2{{end}}
+{{define "content"}}
+{{$idx := .Idx}}
+{{$nodes := .Nodes}}
+<h1>Event #{{index $nodes "id"}}</h1>
+<p class="meta">Year {{index $nodes "year"}} · {{titleCase (index $nodes "type")}}</p>
+
+<table style="max-width:600px">
+  <tr><th>Field</th><th>Value</th></tr>
+  {{range $k, $v := $nodes}}
+  {{if and $v (ne $k "id") (ne $k "year")}}
+  <tr><td>{{titleCase $k}}</td><td>{{$v}}</td></tr>
+  {{end}}
+  {{end}}
+</table>
+{{end}}

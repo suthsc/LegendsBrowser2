@@ -1,0 +1,18 @@
+{{template "base" .}}
+{{define "title"}}Load File — Legends Browser 2{{end}}
+{{define "content"}}
+<h1>Load Legends File</h1>
+<form method="POST" action="/load">
+  <p>Enter the path to a <code>*-legends.xml</code> file:</p>
+  <input type="text" name="file" style="width:60%; padding:0.4em; background:#2a2018; color:#d4c4a0; border:1px solid #4a3828;" placeholder="/path/to/world-legends.xml">
+  <button type="submit" style="padding:0.4em 1em; background:#4a3828; color:#d4c4a0; border:none; cursor:pointer;">Load</button>
+</form>
+
+{{if .Files}}
+<h2>{{.Path}}</h2>
+<ul>
+  {{range .Dirs}}<li>📁 <a href="/load?p={{$.Path}}/{{.}}">{{.}}</a></li>{{end}}
+  {{range .Files}}<li>📄 <a href="#" onclick="document.querySelector('[name=file]').value='{{$.Path}}/{{.}}'; return false;">{{.}}</a></li>{{end}}
+</ul>
+{{end}}
+{{end}}

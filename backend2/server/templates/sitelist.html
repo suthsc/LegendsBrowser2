@@ -1,0 +1,11 @@
+{{template "base" .}}
+{{define "title"}}Sites — Legends Browser 2{{end}}
+{{define "content"}}
+<h1>Sites ({{len .Sites}})</h1>
+<table>
+  <tr><th>Name</th><th>Type</th></tr>
+  {{range .Sites}}
+  <tr><td><a href="/site/{{.Id}}">{{if .Name}}{{.Name}}{{else}}<em>unnamed</em>{{end}}</a></td><td>{{.Sub}}</td></tr>
+  {{end}}
+</table>
+{{end}}

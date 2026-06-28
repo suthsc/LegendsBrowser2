@@ -1,0 +1,72 @@
+{{template "base" .}}
+{{define "title"}}{{if .Hf.Name}}{{.Hf.Name}}{{else}}HF #{{.Hf.Id}}{{end}} — Legends Browser 2{{end}}
+{{define "content"}}
+{{$idx := .Idx}}
+{{$hf := .Hf}}
+<h1>{{if $hf.Name}}{{$hf.Name}}{{else}}<em>unnamed</em>{{end}}</h1>
+<p class="meta">
+  {{$hf.Race}}{{if $hf.Caste}} ({{$hf.Caste}}){{end}}
+  {{if gt $hf.BirthYear 0}} · Born {{$hf.BirthYear}}{{end}}
+  {{if gt $hf.DeathYear 0}} · Died {{$hf.DeathYear}}{{end}}
+  {{if $hf.Deity}} · <span class="tag">deity</span>{{end}}
+  {{if $hf.Force}} · <span class="tag">force</span>{{end}}
+  {{if $hf.Adventurer}} · <span class="tag">adventurer</span>{{end}}
+</p>
+
+{{if $hf.Sphere}}
+<p><strong>Spheres:</strong> {{range $hf.Sphere}}<span class="tag">{{.}}</span> {{end}}</p>
+{{end}}
+
+{{if $hf.Goal}}
+<p><strong>Goals:</strong> {{range $hf.Goal}}<span class="tag">{{.}}</span> {{end}}</p>
+{{end}}
+
+{{if $hf.EntityLink}}
+<h2>Entity Links</h2>
+<ul>
+  {{range $hf.EntityLink}}
+  <li>{{titleCase .LinkType}} of {{entityLink $idx .EntityId}}</li>
+  {{end}}
+</ul>
+{{end}}
+
+{{if $hf.SiteLink}}
+<h2>Site Links</h2>
+<ul>
+  {{range $hf.SiteLink}}
+  <li>{{titleCase .LinkType}} at {{siteLink $idx .SiteId}}</li>
+  {{end}}
+</ul>
+{{end}}
+
+{{if $hf.HfLink}}
+<h2>Relationships</h2>
+<ul>
+  {{range $hf.HfLink}}
+  <li>{{titleCase .LinkType}}: {{hfLink $idx .Hfid}}</li>
+  {{end}}
+</ul>
+{{end}}
+
+{{if $hf.HoldsArtifact}}
+<p><strong>Holds artifact(s):</strong> {{range $hf.HoldsArtifact}}#{{.}} {{end}}</p>
+{{end}}
+
+<h2>Events ({{len .Events}})</h2>
+{{if .Events}}
+<ul class="event-list">
+  {{range .Events}}
+  <li>
+    <span class="event-year">{{.Year}}</span>
+    <span class="event-type">{{titleCase .EventType}}</span>
+    {{range .HfIds}}<small>{{hfLink $idx .}}</small> {{end}}
+    {{range .SiteIds}}<small>at {{siteLink $idx .}}</small> {{end}}
+    {{range .EntityIds}}<small>({{entityLink $idx .}})</small> {{end}}
+    <small>{{eventLink .Id "→"}}</small>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="meta">No events found for this figure.</p>
+{{end}}
+{{end}}

@@ -1,0 +1,11 @@
+{{template "base" .}}
+{{define "title"}}Historical Figures — Legends Browser 2{{end}}
+{{define "content"}}
+<h1>Historical Figures ({{len .Hfs}})</h1>
+<table>
+  <tr><th>Name</th><th>Race</th></tr>
+  {{range .Hfs}}
+  <tr><td><a href="/hf/{{.Id}}">{{if .Name}}{{.Name}}{{else}}<em>unnamed</em>{{end}}</a></td><td>{{.Sub}}</td></tr>
+  {{end}}
+</table>
+{{end}}

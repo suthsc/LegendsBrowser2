@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "LegendsBrowser2",
+  "project_id": "fb1df96f-4364-41a7-90b5-ab4e6032c52a"
+}

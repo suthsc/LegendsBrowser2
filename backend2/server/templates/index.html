@@ -1,0 +1,13 @@
+{{template "base" .}}
+{{define "title"}}Legends Browser 2{{end}}
+{{define "content"}}
+<h1>Legends Browser 2</h1>
+<p class="meta">Sparse-index streaming XML backend</p>
+<table style="max-width:400px">
+  <tr><th>Collection</th><th>Count</th></tr>
+  <tr><td><a href="/hfs">Historical Figures</a></td><td>{{.HfCount}}</td></tr>
+  <tr><td><a href="/sites">Sites</a></td><td>{{.SiteCount}}</td></tr>
+  <tr><td><a href="/entities">Entities</a></td><td>{{.EntityCount}}</td></tr>
+  <tr><td>Events (indexed)</td><td>{{.EventCount}}</td></tr>
+</table>
+{{end}}

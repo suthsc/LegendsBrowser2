@@ -1,0 +1,30 @@
+{{template "base" .}}
+{{define "title"}}{{if .Site.Name}}{{.Site.Name}}{{else}}Site #{{.Site.Id}}{{end}} — Legends Browser 2{{end}}
+{{define "content"}}
+{{$idx := .Idx}}
+{{$site := .Site}}
+<h1>{{if $site.Name}}{{$site.Name}}{{else}}<em>unnamed</em>{{end}}</h1>
+<p class="meta">
+  {{$site.Type}}
+  {{if $site.Coords}} · {{$site.Coords}}{{end}}
+  {{if gt $site.CivId 0}} · Civ: {{entityLink $idx $site.CivId}}{{end}}
+  {{if gt $site.CurOwnerId 0}} · Owner: {{entityLink $idx $site.CurOwnerId}}{{end}}
+</p>
+
+<h2>Events ({{len .Events}})</h2>
+{{if .Events}}
+<ul class="event-list">
+  {{range .Events}}
+  <li>
+    <span class="event-year">{{.Year}}</span>
+    <span class="event-type">{{titleCase .EventType}}</span>
+    {{range .HfIds}}<small>{{hfLink $idx .}}</small> {{end}}
+    {{range .EntityIds}}<small>({{entityLink $idx .}})</small> {{end}}
+    <small>{{eventLink .Id "→"}}</small>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="meta">No events found for this site.</p>
+{{end}}
+{{end}}

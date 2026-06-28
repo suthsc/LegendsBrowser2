@@ -1,0 +1,38 @@
+{{define "base"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{block "title" .}}Legends Browser 2{{end}}</title>
+<style>
+  body { font-family: sans-serif; margin: 0; background: #1a1a1a; color: #d4c4a0; }
+  nav { background: #2a2018; padding: 0.5em 1em; border-bottom: 1px solid #4a3828; }
+  nav a { color: #c8a060; text-decoration: none; margin-right: 1em; }
+  nav a:hover { text-decoration: underline; }
+  main { padding: 1em 2em; max-width: 1100px; }
+  h1, h2 { color: #e8c880; }
+  a { color: #c8a060; }
+  a:hover { color: #e8c880; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 0.4em 0.8em; text-align: left; border-bottom: 1px solid #3a2818; }
+  th { background: #2a2018; color: #c8a060; }
+  .tag { display: inline-block; background: #3a2818; border-radius: 3px; padding: 1px 6px; font-size: 0.85em; margin: 1px; }
+  .event-year { color: #8a8070; min-width: 4em; display: inline-block; }
+  .event-type { color: #a0c080; margin-right: 0.5em; }
+  ul.event-list { list-style: none; padding: 0; }
+  ul.event-list li { padding: 0.3em 0; border-bottom: 1px solid #2a2018; }
+  .meta { color: #8a8070; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="/">Home</a>
+  <a href="/hfs">Historical Figures</a>
+  <a href="/sites">Sites</a>
+  <a href="/entities">Entities</a>
+</nav>
+<main>
+{{block "content" .}}{{end}}
+</main>
+</body>
+</html>{{end}}
