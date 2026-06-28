@@ -12,20 +12,45 @@ import (
 )
 
 // hfFields are XML element names that carry a historical figure ID in events.
-// This is a best-effort union across all event types.
 var hfFields = map[string]bool{
-	"hfid": true, "hfid2": true, "histfig": true, "hist_fig_id": true,
-	"slayer_hfid": true, "target_hfid": true, "attacker_hfid": true,
-	"defender_hfid": true, "group_hfid": true, "woundee_hfid": true,
-	"wounder_hfid": true, "trickster_hfid": true, "cover_hfid": true,
-	"plotters_hfid": true, "subduer_hfid": true, "changer_hfid": true,
-	"hist_figure_id": true, "new_histfig_id": true,
+	"hfid": true, "hfid2": true, "histfig": true,
+	"hist_fig_id": true, "hist_figure_id": true, "new_histfig_id": true,
+	// combat
+	"slayer_hfid": true, "attacker_hfid": true, "defender_hfid": true,
+	"attacker_general_hfid": true, "defender_general_hfid": true,
+	"group_hfid": true, "group_1_hfid": true, "group_2_hfid": true,
+	"woundee_hfid": true, "wounder_hfid": true,
+	// identity / deception
+	"trickster_hfid": true, "cover_hfid": true,
+	"framer_hfid": true, "fooled_hfid": true, "plotter_hfid": true,
+	"corruptor_hfid": true, "target_hfid": true,
+	// positions / membership
+	"appointer_hfid": true, "leader_hfid": true, "new_leader_hfid": true,
+	"instigator_hfid": true, "pos_taker_hfid": true,
+	// capture / abduction / enslavement
+	"snatcher_hfid": true, "subduer_hfid": true, "seller_hfid": true,
+	"enslaved_hfid": true, "freed_hfid": true, "freeing_hfid": true,
+	"ransomed_hfid": true, "ransomer_hfid": true,
+	// site / construction
+	"builder_hfid": true, "site_hfid": true,
+	// entity events
+	"creator_hfid": true, "changer_hfid": true,
+	// creature events
+	"eater": true, "victim": true,
+	// knowledge / arts
+	"student_hfid": true, "teacher_hfid": true,
+	"seeker_hfid": true, "speaker_hfid": true,
+	// misc
+	"winner_hfid": true, "gambler_hfid": true, "actor_hfid": true,
+	"plotters_hfid": true, "saboteur_hfid": true,
+	"convicted_hfid": true, "convicter_hfid": true,
+	"corrupt_convicter_hfid": true, "implicated_hfid": true,
 }
 
 // siteFields are XML element names that carry a site ID in events.
 var siteFields = map[string]bool{
 	"site_id": true, "site": true, "dest_site_id": true, "source_site_id": true,
-	"new_site_id": true, "old_site_id": true,
+	"new_site_id": true, "old_site_id": true, "moved_to_site_id": true,
 }
 
 // entityFields are XML element names that carry an entity/civ ID in events.
@@ -33,7 +58,18 @@ var entityFields = map[string]bool{
 	"civ_id": true, "entity_id": true, "group_id": true,
 	"attacker_civ_id": true, "defender_civ_id": true,
 	"group_1_id": true, "group_2_id": true,
-	"source_entity_id": true, "target_entity_id": true,
+	"source_entity_id": true, "target_entity_id": true, "dest_entity_id": true,
+	// site ownership
+	"site_civ_id": true, "resident_civ_id": true,
+	// alliance / intrigue
+	"initiating_enid": true, "joining_enid": true,
+	"contactor_enid": true, "contacted_enid": true,
+	"persecutor_enid": true, "target_enid": true,
+	"convicter_enid": true, "corrupt_convicter_enid": true,
+	"corruptor_enid": true,
+	// trade / mercs
+	"attacker_merc_enid": true, "defender_merc_enid": true,
+	"payer_entity_id": true,
 }
 
 // ScanBase scans the base legends.xml file, building offset maps and summaries.
@@ -118,8 +154,12 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 				}
 
 				for name, val := range nodes {
+					if val == "" {
+						continue
+					}
 					v := parseInt(val)
-					if v <= 0 {
+					if v < 0 {
+						// -1 is DF's "not set" sentinel; skip negatives
 						continue
 					}
 					if hfFields[name] {

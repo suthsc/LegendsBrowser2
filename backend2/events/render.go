@@ -224,8 +224,8 @@ func renderChangeHfState(n map[string]string, c *Context) string {
 }
 
 func renderHfSimpleBattleEvent(n map[string]string, c *Context) string {
-	g1 := c.hf(intNode(n, "group1_hfid"))
-	g2 := c.hf(intNode(n, "group2_hfid"))
+	g1 := c.hf(intNode(n, "group_1_hfid"))
+	g2 := c.hf(intNode(n, "group_2_hfid"))
 	loc := c.location(intNode(n, "site_id"), " in", intNode(n, "subregion_id"), " in")
 	switch n["subtype"] {
 	case "ambushed":
