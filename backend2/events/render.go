@@ -99,6 +99,22 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = renderArtifactClaimFormed(nodes, c)
 	case "created world construction":
 		s = renderCreatedWorldConstruction(nodes, c)
+	case "entity persecuted":
+		s = renderEntityPersecuted(nodes, c)
+	case "entity relocate":
+		s = renderEntityRelocate(nodes, c)
+	case "entity primary criminals":
+		s = renderEntityPrimaryCriminals(nodes, c)
+	case "failed intrigue corruption":
+		s = renderFailedIntrigueCorruption(nodes, c)
+	case "building profile acquired":
+		s = renderBuildingProfileAcquired(nodes, c)
+	case "hfs formed intrigue relationship":
+		s = renderHfsFormedIntrigueRelationship(nodes, c)
+	case "new site leader":
+		s = renderNewSiteLeader(nodes, c)
+	case "razed structure":
+		s = renderRazedStructure(nodes, c)
 	case "first contact":
 		s = c.entity(intNode(nodes, "contactor_enid")) + " made first contact with " + c.entity(intNode(nodes, "contacted_enid")) +
 			c.site(intNode(nodes, "site_id"), " at")
@@ -1053,4 +1069,111 @@ func renderCreatedWorldConstruction(n map[string]string, c *Context) string {
 		verb = "extended"
 	}
 	return civ + " " + verb + " a road between " + site1 + " and " + site2
+}
+
+func renderEntityPersecuted(n map[string]string, c *Context) string {
+	persecutor := c.hf(intNode(n, "persecutor_hfid"))
+	persecutorCiv := c.entity(intNode(n, "persecutor_enid"))
+	target := c.entity(intNode(n, "target_enid"))
+	siteId := intNode(n, "site_id")
+
+	s := persecutor + " of " + persecutorCiv + " persecuted " + target + c.site(siteId, " in")
+
+	var expelled []string
+	for _, idStr := range strings.Split(n["expelled_hfid"], ",") {
+		idStr = strings.TrimSpace(idStr)
+		if id, err := strconv.Atoi(idStr); err == nil && id >= 0 {
+			expelled = append(expelled, c.hf(id))
+		}
+	}
+	if len(expelled) > 0 {
+		s += ", expelling " + andList(expelled)
+	}
+	if prop := intNode(n, "property_confiscated_from_hfid"); prop >= 0 {
+		s += ", confiscating property from " + c.hf(prop)
+	}
+	if shrines := intNode(n, "shrine_amount_destroyed"); shrines > 0 {
+		s += fmt.Sprintf(", destroying %d %s", shrines, pluralWord(shrines, "shrine", "shrines"))
+	}
+	return s
+}
+
+func renderEntityRelocate(n map[string]string, c *Context) string {
+	ent := c.entity(intNode(n, "entity_id"))
+	siteId := intNode(n, "site_id")
+	structId := intNode(n, "structure_id")
+	s := ent + " relocated" + c.site(siteId, " to")
+	if structId >= 0 {
+		if structs, ok := c.Idx.SiteStructure[siteId]; ok {
+			if ss, ok := structs[structId]; ok {
+				s += " (" + strings.Title(ss.Name) + ")"
+			}
+		}
+	}
+	return s
+}
+
+func renderEntityPrimaryCriminals(n map[string]string, c *Context) string {
+	return c.entity(intNode(n, "entity_id")) +
+		" established a criminal network" + c.site(intNode(n, "site_id"), " in")
+}
+
+func renderFailedIntrigueCorruption(n map[string]string, c *Context) string {
+	corruptor := c.hf(intNode(n, "corruptor_hfid"))
+	target := c.hf(intNode(n, "target_hfid"))
+	method := strings.ReplaceAll(n["method"], "_", " ")
+	siteId := intNode(n, "site_id")
+	s := corruptor + " failed to corrupt " + target
+	if method != "" {
+		s += " via " + method
+	}
+	return s + c.site(siteId, " in")
+}
+
+func renderBuildingProfileAcquired(n map[string]string, c *Context) string {
+	acquirer := c.hf(intNode(n, "acquirer_hfid"))
+	siteId := intNode(n, "site_id")
+	lastOwner := intNode(n, "last_owner_hfid")
+	s := acquirer + " acquired a building" + c.site(siteId, " in")
+	if lastOwner >= 0 {
+		s += " from " + c.hf(lastOwner)
+	}
+	return s
+}
+
+func renderHfsFormedIntrigueRelationship(n map[string]string, c *Context) string {
+	corruptor := c.hf(intNode(n, "corruptor_hfid"))
+	target := c.hf(intNode(n, "target_hfid"))
+	method := strings.ReplaceAll(n["method"], "_", " ")
+	lure := intNode(n, "lure_hfid")
+	siteId := intNode(n, "site_id")
+	s := corruptor + " corrupted " + target
+	if method != "" {
+		s += " via " + method
+	}
+	if lure >= 0 {
+		s += " using " + c.hf(lure) + " as leverage"
+	}
+	return s + c.site(siteId, " in")
+}
+
+func renderNewSiteLeader(n map[string]string, c *Context) string {
+	leader := c.hf(intNode(n, "new_leader_hfid"))
+	civ := c.entity(intNode(n, "new_site_civ_id"))
+	siteId := intNode(n, "site_id")
+	return leader + " of " + civ + " became the new leader of " + c.site(siteId, "")
+}
+
+func renderRazedStructure(n map[string]string, c *Context) string {
+	civ := c.entity(intNode(n, "civ_id"))
+	siteId := intNode(n, "site_id")
+	structId := intNode(n, "structure_id")
+	if structId >= 0 {
+		if structs, ok := c.Idx.SiteStructure[siteId]; ok {
+			if ss, ok := structs[structId]; ok {
+				return civ + " razed " + strings.Title(ss.Name) + c.site(siteId, " in")
+			}
+		}
+	}
+	return civ + " razed a structure" + c.site(siteId, " in")
 }
