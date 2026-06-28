@@ -266,6 +266,13 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 			if err := scanCollection(d, "identity", func(offset int64, nodes map[string]string) {
 				id := parseInt(nodes["id"])
 				idx.IdentityOffset[id] = offset
+				if id >= 0 && nodes["name"] != "" {
+					idx.Identity[id] = &IdentitySummary{
+						Name:       nodes["name"],
+						Profession: nodes["profession"],
+						EntityId:   parseInt(nodes["entity_id"]),
+					}
+				}
 			}); err != nil {
 				return err
 			}

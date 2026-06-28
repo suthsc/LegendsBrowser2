@@ -152,6 +152,27 @@ func (c *Context) location(siteId int, sitePrefix string, regionId int, regionPr
 	return ""
 }
 
+// identityDesc returns a quoted description of a false identity, e.g.
+// "the criminal Ilum Claspskins of The Confederation of Roasting".
+func (c *Context) identityDesc(id int) string {
+	if id < 0 {
+		return ""
+	}
+	ident, ok := c.Idx.Identity[id]
+	if !ok || ident == nil {
+		return fmt.Sprintf("identity #%d", id)
+	}
+	prof := ""
+	if ident.Profession != "" {
+		prof = "the " + ident.Profession + " "
+	}
+	name := ident.Name
+	if ident.EntityId >= 0 {
+		name += " of " + c.entity(ident.EntityId)
+	}
+	return prof + name
+}
+
 // hfList returns "a and b" or "a, b, and c" for a list of HF links.
 func (c *Context) hfList(ids []int) string {
 	parts := make([]string, len(ids))

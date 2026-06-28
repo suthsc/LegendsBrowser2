@@ -974,12 +974,74 @@ func renderRemoveHfHfLink(n map[string]string, c *Context) string {
 	return h + " severed their relationship with " + t
 }
 
+// repToRelationship maps hf_rep_2_of_1 (target's view of corruptor) to a relationship noun.
+func repToRelationship(rep string) string {
+	switch rep {
+	case "friendly":
+		return "friendship"
+	case "lover":
+		return "romantic relationship"
+	case "ally":
+		return "alliance"
+	case "business associate":
+		return "business relationship"
+	default:
+		if rep != "" {
+			return rep
+		}
+		return "relationship"
+	}
+}
+
+// repToPurpose maps hf_rep_1_of_2 (corruptor's view of target) to an intent phrase.
+func repToPurpose(rep string) string {
+	switch rep {
+	case "information source":
+		return "extract information"
+	case "contact":
+		return "use as a contact"
+	case "asset":
+		return "use as an asset"
+	default:
+		if rep != "" {
+			return rep
+		}
+		return ""
+	}
+}
+
 func renderHfsFormedReputationRelationship(n map[string]string, c *Context) string {
-	h1 := c.hf(intNode(n, "hfid1"))
-	h2 := c.hf(intNode(n, "hfid2"))
+	hfid1 := intNode(n, "hfid1")
+	hfid2 := intNode(n, "hfid2")
+	identId1 := intNode(n, "identity_id1")
 	rep12 := strings.ReplaceAll(n["hf_rep_1_of_2"], "_", " ")
 	rep21 := strings.ReplaceAll(n["hf_rep_2_of_1"], "_", " ")
 	siteId := intNode(n, "site_id")
+
+	// When hf1 operated under a false identity, render the intrigue form.
+	if identId1 >= 0 {
+		h1 := c.hf(hfid1)
+		h2 := c.hf(hfid2)
+		identDesc := c.identityDesc(identId1)
+		rel := repToRelationship(rep21)
+		purpose := repToPurpose(rep12)
+
+		// Add race prefix for the target HF.
+		targetDesc := h2
+		if s, ok := c.Idx.Hf[hfid2]; ok && s.Sub != "" {
+			targetDesc = "the " + strings.ToLower(s.Sub) + " " + h2
+		}
+
+		result := h1 + `, as "` + identDesc + `", formed a false ` + rel + " with " + targetDesc
+		if purpose != "" {
+			result += " in order to " + purpose
+		}
+		return result + c.site(siteId, " in")
+	}
+
+	// Fallback: symmetric reputation with no false identity.
+	h1 := c.hf(hfid1)
+	h2 := c.hf(hfid2)
 	s := h1 + " and " + h2 + " formed a reputation"
 	if rep12 != "" || rep21 != "" {
 		s += " ("

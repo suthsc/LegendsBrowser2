@@ -77,6 +77,16 @@ type WorldIndex struct {
 
 	// Site structure names: site_id -> local_id -> {Name, EntityId}.
 	SiteStructure map[int]map[int]SiteStructSummary
+
+	// Identity summaries: identity_id -> IdentitySummary.
+	Identity map[int]*IdentitySummary
+}
+
+// IdentitySummary holds data about a false identity used in intrigue.
+type IdentitySummary struct {
+	Name       string
+	Profession string
+	EntityId   int
 }
 
 // SiteStructSummary holds the name and owning entity of a structure within a site.
@@ -125,5 +135,6 @@ func NewWorldIndex(file string) *WorldIndex {
 		DanceFormName:          make(map[int]string),
 		PoeticFormName:         make(map[int]string),
 		SiteStructure:          make(map[int]map[int]SiteStructSummary),
+		Identity:               make(map[int]*IdentitySummary),
 	}
 }
