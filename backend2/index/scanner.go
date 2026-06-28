@@ -193,6 +193,15 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 			}); err != nil {
 				return err
 			}
+		case "written_contents":
+			if err := scanCollection(d, "written_content", func(offset int64, nodes map[string]string) {
+				id := parseInt(nodes["id"])
+				if title := nodes["title"]; title != "" {
+					idx.WrittenContentName[id] = title
+				}
+			}); err != nil {
+				return err
+			}
 		default:
 			if err := d.Skip(); err != nil && err != io.EOF {
 				return err
@@ -273,6 +282,13 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 			if err := scanCollection(d, "mountain_peak", func(offset int64, nodes map[string]string) {
 				id := parseInt(nodes["id"])
 				idx.MountainPeakOffset[id] = offset
+			}); err != nil {
+				return err
+			}
+		case "historical_events":
+			if err := scanCollection(d, "historical_event", func(offset int64, nodes map[string]string) {
+				id := parseInt(nodes["id"])
+				idx.EventPlusOffset[id] = offset
 			}); err != nil {
 				return err
 			}

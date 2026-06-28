@@ -49,6 +49,8 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = renderHfAttackedSite(nodes, c)
 	case "hf destroyed site":
 		s = renderHfDestroyedSite(nodes, c)
+	case "written content composed":
+		s = renderWrittenContentComposed(nodes, c)
 	case "hf died in entity conflict":
 		s = c.hf(intNode(nodes, "hfid")) + " died in conflict"
 	case "site taken over":
@@ -454,6 +456,12 @@ func renderAddHfHfLink(n map[string]string, c *Context) string {
 		return h + " married " + t
 	}
 	return h + " formed a link with " + t
+}
+
+func renderWrittenContentComposed(n map[string]string, c *Context) string {
+	return c.writtenContent(intNode(n, "wc_id")) +
+		" was authored by " + c.hf(intNode(n, "hist_figure_id")) +
+		c.location(intNode(n, "site_id"), " in", intNode(n, "subregion_id"), " in")
 }
 
 // articled prepends "a" or "an" to a word.

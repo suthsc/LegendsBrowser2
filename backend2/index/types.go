@@ -57,6 +57,12 @@ type WorldIndex struct {
 
 	// KillsByHf: slayer HF id -> list of victim HF ids (from "hf died" events).
 	KillsByHf map[int][]int
+
+	// Plus-file event offsets: event id -> offset in legends_plus.xml.
+	EventPlusOffset map[int]int64
+
+	// WrittenContentName: written content id -> title string (from base XML).
+	WrittenContentName map[int]string
 }
 
 func NewWorldIndex(file string) *WorldIndex {
@@ -83,5 +89,7 @@ func NewWorldIndex(file string) *WorldIndex {
 		EventsBySite:       make(map[int][]int),
 		EventsByEntity:     make(map[int][]int),
 		KillsByHf:          make(map[int][]int),
+		EventPlusOffset:    make(map[int]int64),
+		WrittenContentName: make(map[int]string),
 	}
 }

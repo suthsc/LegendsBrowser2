@@ -324,6 +324,18 @@ func (srv *DfServer) resolveRenderedEvents(ids []int) []*renderedEvent {
 		if err != nil {
 			nodes = map[string]string{"type": es.EventType}
 		}
+		// Merge plus-file event fields (e.g. new_job, old_job) if available.
+		if idx.PlusFile != "" {
+			if plusOffset, ok := idx.EventPlusOffset[es.Id]; ok {
+				if plusNodes, err := model.DecodeEventNodes(idx.PlusFile, plusOffset); err == nil {
+					for k, v := range plusNodes {
+						if _, exists := nodes[k]; !exists {
+							nodes[k] = v
+						}
+					}
+				}
+			}
+		}
 		result = append(result, &renderedEvent{Summary: es, Nodes: nodes})
 	}
 	return result

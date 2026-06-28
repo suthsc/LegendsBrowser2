@@ -4,6 +4,7 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"strconv"
 	"strings"
 
 	"github.com/robertjanetzko/LegendsBrowser2/backend2/events"
@@ -12,6 +13,29 @@ import (
 
 //go:embed all:templates
 var templateFS embed.FS
+
+func dfSeason(seconds int) string {
+	r := ""
+	month := seconds % 100800
+	if month <= 33600 {
+		r += "early "
+	} else if month <= 67200 {
+		r += "mid "
+	} else {
+		r += "late "
+	}
+	season := seconds % 403200
+	if season < 100800 {
+		r += "spring"
+	} else if season < 201600 {
+		r += "summer"
+	} else if season < 302400 {
+		r += "autumn"
+	} else {
+		r += "winter"
+	}
+	return r
+}
 
 func (srv *DfServer) loadTemplates() error {
 	funcMap := template.FuncMap{
@@ -68,6 +92,16 @@ func (srv *DfServer) loadTemplates() error {
 		},
 		"renderEvent": func(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 			return events.Render(nodes, idx)
+		},
+		"eventTime": func(year int, secondsStr string) string {
+			seconds, _ := strconv.Atoi(secondsStr)
+			if year == -1 {
+				return "a time before time"
+			}
+			if seconds <= 0 {
+				return fmt.Sprintf("%d", year)
+			}
+			return "the " + dfSeason(seconds) + " of " + fmt.Sprintf("%d", year)
 		},
 	}
 

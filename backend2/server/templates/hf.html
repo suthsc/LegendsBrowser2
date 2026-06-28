@@ -64,7 +64,7 @@
 <ul class="event-list">
   {{range .Events}}
   <li>
-    <span class="event-year">In {{.Summary.Year}},</span>
+    <span class="event-year">In {{eventTime .Summary.Year (index .Nodes "seconds72")}},</span>
     {{renderEvent .Nodes $idx}}
     <small>{{eventLink .Summary.Id "→"}}</small>
   </li>

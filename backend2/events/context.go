@@ -110,6 +110,16 @@ func (c *Context) region(id int) string {
 	return fmt.Sprintf("Region #%d", id)
 }
 
+func (c *Context) writtenContent(id int) string {
+	if id == -1 {
+		return "a written work"
+	}
+	if name, ok := c.Idx.WrittenContentName[id]; ok && name != "" {
+		return fmt.Sprintf(`<a class="writtencontent" href="/writtencontent/%d">%s</a>`, id, template.HTMLEscapeString(name))
+	}
+	return fmt.Sprintf("written work #%d", id)
+}
+
 func (c *Context) artifact(id int) string {
 	if id == -1 {
 		return "an unknown artifact"
