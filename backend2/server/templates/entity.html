@@ -12,11 +12,9 @@
 <ul class="event-list">
   {{range .Events}}
   <li>
-    <span class="event-year">{{.Year}}</span>
-    <span class="event-type">{{titleCase .EventType}}</span>
-    {{range .HfIds}}<small>{{hfLink $idx .}}</small> {{end}}
-    {{range .SiteIds}}<small>at {{siteLink $idx .}}</small> {{end}}
-    <small>{{eventLink .Id "→"}}</small>
+    <span class="event-year">In {{.Summary.Year}},</span>
+    {{renderEvent .Nodes $idx}}
+    <small>{{eventLink .Summary.Id "→"}}</small>
   </li>
   {{end}}
 </ul>

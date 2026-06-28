@@ -194,7 +194,7 @@ func (srv *DfServer) handleHf(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Collect events for this HF.
-	events := srv.resolveEvents(idx.EventsByHf[id])
+	events := srv.resolveRenderedEvents(idx.EventsByHf[id])
 
 	title := hf.Name
 	if title == "" {
@@ -231,7 +231,7 @@ func (srv *DfServer) handleSite(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	events := srv.resolveEvents(idx.EventsBySite[id])
+	events := srv.resolveRenderedEvents(idx.EventsBySite[id])
 	srv.render(w, "site.html", map[string]any{
 		"Title":  site.Name + " — Legends Browser 2",
 		"Site":   site,
@@ -263,7 +263,7 @@ func (srv *DfServer) handleEntity(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	events := srv.resolveEvents(idx.EventsByEntity[id])
+	events := srv.resolveRenderedEvents(idx.EventsByEntity[id])
 	srv.render(w, "entity.html", map[string]any{
 		"Title":  entity.Name + " — Legends Browser 2",
 		"Entity": entity,
@@ -292,17 +292,39 @@ func (srv *DfServer) handleEvent(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// resolveEvents fetches EventSummary structs for a list of event IDs,
+type renderedEvent struct {
+	Summary *index.EventSummary
+	Nodes   map[string]string
+}
+
+// resolveRenderedEvents decodes full event node maps for a list of event IDs,
 // sorted by year.
-func (srv *DfServer) resolveEvents(ids []int) []*index.EventSummary {
+func (srv *DfServer) resolveRenderedEvents(ids []int) []*renderedEvent {
 	idx := srv.ctx.idx
-	result := make([]*index.EventSummary, 0, len(ids))
+	type pair struct {
+		es *index.EventSummary
+	}
+	summaries := make([]*index.EventSummary, 0, len(ids))
 	for _, id := range ids {
 		if es, ok := idx.Events[id]; ok {
-			result = append(result, es)
+			summaries = append(summaries, es)
 		}
 	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Year < result[j].Year })
+	sort.Slice(summaries, func(i, j int) bool { return summaries[i].Year < summaries[j].Year })
+
+	result := make([]*renderedEvent, 0, len(summaries))
+	for _, es := range summaries {
+		offset, ok := idx.EventOffset[es.Id]
+		if !ok {
+			result = append(result, &renderedEvent{Summary: es, Nodes: map[string]string{"type": es.EventType}})
+			continue
+		}
+		nodes, err := model.DecodeEventNodes(idx.File, offset)
+		if err != nil {
+			nodes = map[string]string{"type": es.EventType}
+		}
+		result = append(result, &renderedEvent{Summary: es, Nodes: nodes})
+	}
 	return result
 }
 

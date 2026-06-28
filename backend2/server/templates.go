@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"strings"
 
+	"github.com/robertjanetzko/LegendsBrowser2/backend2/events"
 	"github.com/robertjanetzko/LegendsBrowser2/backend2/index"
 )
 
@@ -64,6 +65,9 @@ func (srv *DfServer) loadTemplates() error {
 		},
 		"titleCase": func(s string) string {
 			return strings.Title(strings.ReplaceAll(s, "_", " "))
+		},
+		"renderEvent": func(nodes map[string]string, idx *index.WorldIndex) template.HTML {
+			return events.Render(nodes, idx)
 		},
 	}
 

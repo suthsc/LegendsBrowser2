@@ -1,0 +1,462 @@
+package events
+
+import (
+	"fmt"
+	"html/template"
+	"strings"
+
+	"github.com/robertjanetzko/LegendsBrowser2/backend2/index"
+)
+
+// Render converts a flat event node map (from DecodeEventNodes) into a
+// human-readable HTML sentence. Unknown event types get a generic fallback.
+func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
+	c := NewContext(idx)
+	t := nodes["type"]
+	var s string
+	switch t {
+	case "created site":
+		s = renderCreatedSite(nodes, c)
+	case "add hf entity link":
+		s = renderAddHfEntityLink(nodes, c)
+	case "remove hf entity link":
+		s = renderRemoveHfEntityLink(nodes, c)
+	case "change hf state":
+		s = renderChangeHfState(nodes, c)
+	case "hf simple battle event":
+		s = renderHfSimpleBattleEvent(nodes, c)
+	case "hf died":
+		s = renderHfDied(nodes, c)
+	case "artifact created":
+		s = renderArtifactCreated(nodes, c)
+	case "artifact possessed":
+		s = renderArtifactPossessed(nodes, c)
+	case "artifact stored":
+		s = renderArtifactStored(nodes, c)
+	case "entity created":
+		s = renderEntityCreated(nodes, c)
+	case "hf travel":
+		s = renderHfTravel(nodes, c)
+	case "assume identity":
+		s = renderAssumeIdentity(nodes, c)
+	case "change hf job":
+		s = renderChangeHfJob(nodes, c)
+	case "destroyed site":
+		s = renderDestroyedSite(nodes, c)
+	case "attacked site":
+		s = renderAttackedSite(nodes, c)
+	case "hf died in entity conflict":
+		s = c.hf(intNode(nodes, "hfid")) + " died in conflict"
+	case "site taken over":
+		s = c.siteCiv(intNode(nodes, "site_civ_id"), intNode(nodes, "defender_civ_id")) +
+			" lost " + c.site(intNode(nodes, "site_id"), "") +
+			" to " + c.entity(intNode(nodes, "attacker_civ_id"))
+	case "hf wounded":
+		s = c.hf(intNode(nodes, "woundee_hfid")) + " was wounded by " + c.hf(intNode(nodes, "wounder_hfid")) +
+			c.location(intNode(nodes, "site_id"), " in", intNode(nodes, "subregion_id"), " in")
+	case "add hf hf link":
+		s = renderAddHfHfLink(nodes, c)
+	case "first contact":
+		s = c.entity(intNode(nodes, "contactor_enid")) + " made first contact with " + c.entity(intNode(nodes, "contacted_enid")) +
+			c.site(intNode(nodes, "site_id"), " at")
+	case "created structure":
+		s = c.siteCiv(intNode(nodes, "site_civ_id"), intNode(nodes, "civ_id")) + " constructed a structure" + c.site(intNode(nodes, "site_id"), " in")
+	case "site died":
+		s = c.siteCiv(intNode(nodes, "site_civ_id"), intNode(nodes, "civ_id")) + " abandoned the settlement of " + c.site(intNode(nodes, "site_id"), "")
+	case "body abused":
+		s = "a body was abused" + c.site(intNode(nodes, "site_id"), " in")
+	case "hf abducted":
+		s = c.hf(intNode(nodes, "target_hfid")) + " was abducted" + c.location(intNode(nodes, "site_id"), " from", intNode(nodes, "subregion_id"), " from") +
+			" by " + c.hf(intNode(nodes, "snatcher_hfid"))
+	case "entity law":
+		s = c.hf(intNode(nodes, "hist_figure_id")) + " changed laws for " + c.entity(intNode(nodes, "entity_id"))
+	case "diplomat lost":
+		s = c.entity(intNode(nodes, "entity")) + " lost a diplomat in " + c.site(intNode(nodes, "site_id"), "")
+	case "hf confronted":
+		s = c.hf(intNode(nodes, "hfid")) + " aroused suspicion" + c.location(intNode(nodes, "site_id"), " in", intNode(nodes, "subregion_id"), " in")
+	case "hf act on building":
+		s = c.hf(intNode(nodes, "hfid")) + " acted in " + c.site(intNode(nodes, "site_id"), "")
+	case "masterpiece created":
+		s = c.hf(intNode(nodes, "hfid")) + " created a masterpiece" + c.site(intNode(nodes, "site_id"), " in")
+	case "item stolen":
+		s = c.hf(intNode(nodes, "histfig")) + " stole an item" + c.site(intNode(nodes, "site_id"), " from")
+	case "hf profaned structure":
+		s = c.hf(intNode(nodes, "hist_fig_id")) + " profaned a structure" + c.site(intNode(nodes, "site_id"), " in")
+	case "hf does interaction":
+		s = c.hf(intNode(nodes, "doer_hfid")) + " did something to " + c.hf(intNode(nodes, "target_hfid"))
+	case "change hf body state":
+		s = c.hf(intNode(nodes, "hfid")) + " was entombed" + c.site(intNode(nodes, "site_id"), " in")
+	default:
+		s = renderGeneric(nodes)
+	}
+	return template.HTML(s + ".")
+}
+
+func renderCreatedSite(n map[string]string, c *Context) string {
+	residentCivId := intNode(n, "resident_civ_id")
+	builderHfid := intNode(n, "builder_hfid")
+	siteId := intNode(n, "site_id")
+	siteCivId := intNode(n, "site_civ_id")
+	civId := intNode(n, "civ_id")
+
+	f := ifStr(residentCivId != -1, " for "+c.entity(residentCivId), "")
+	if builderHfid != -1 {
+		return c.hf(builderHfid) + " created " + c.site(siteId, "") + f
+	}
+	return c.siteCiv(siteCivId, civId) + " founded " + c.site(siteId, "") + f
+}
+
+func renderAddHfEntityLink(n map[string]string, c *Context) string {
+	h := c.hf(intNode(n, "hfid"))
+	e := c.entity(intNode(n, "civ_id"))
+	link := n["link"]
+	appointer := intNode(n, "appointer_hfid")
+	if appointer != -1 {
+		e += ", appointed by " + c.hf(appointer)
+	}
+	switch link {
+	case "enemy":
+		return h + " became an enemy of " + e
+	case "member":
+		return h + " became a member of " + e
+	case "position":
+		return h + " took a position in " + e
+	case "prisoner":
+		return h + " was imprisoned by " + e
+	case "slave":
+		return h + " was enslaved by " + e
+	case "squad":
+		return h + " became a soldier of " + e
+	}
+	return h + " became affiliated with " + e
+}
+
+func renderRemoveHfEntityLink(n map[string]string, c *Context) string {
+	h := c.hf(intNode(n, "hfid"))
+	civ := c.entity(intNode(n, "civ_id"))
+	switch n["link"] {
+	case "member":
+		return h + " left " + civ
+	case "position":
+		return h + " ceased holding a position in " + civ
+	case "prisoner":
+		return h + " escaped from the prisons of " + civ
+	case "slave":
+		return h + " escaped from the slavery of " + civ
+	}
+	return h + " left " + civ
+}
+
+func renderChangeHfState(n map[string]string, c *Context) string {
+	hf := c.hf(intNode(n, "hfid"))
+	siteId := intNode(n, "site_id")
+	regionId := intNode(n, "subregion_id")
+	state := n["state"]
+	mood := n["mood"]
+	reason := n["reason"]
+
+	r := ""
+	switch reason {
+	case "be_with_master":
+		r = " in order to be with the master"
+	case "conviction_exile", "exiled_after_conviction":
+		r = " after being exiled following a criminal conviction"
+	case "failed_mood":
+		r = " after failing to create an artifact"
+	case "gather_information":
+		r = " to gather information"
+	case "great_deal_of_stress":
+		r = " after a great deal of stress"
+	case "lack_of_sleep":
+		r = " due to lack of sleep"
+	case "on_a_pilgrimage":
+		r = " on a pilgrimage"
+	case "scholarship":
+		r = " in order to pursue scholarship"
+	}
+
+	loc := c.location(siteId, "", regionId, "")
+
+	switch state {
+	case "refugee":
+		return hf + " fled " + c.location(siteId, "to", regionId, "into")
+	case "settled", "settler":
+		switch reason {
+		case "be_with_master", "scholarship":
+			return hf + " moved to study " + c.site(siteId, "in") + r
+		case "flight":
+			return hf + " fled " + c.site(siteId, "to")
+		case "conviction_exile", "exiled_after_conviction":
+			return hf + " departed " + c.site(siteId, "to") + r
+		default:
+			return hf + " settled " + loc
+		}
+	case "visiting", "visitor":
+		return hf + " visited " + c.site(siteId, "in") + r
+	case "wandering", "wanderer":
+		if regionId != -1 {
+			return hf + " began wandering " + c.region(regionId)
+		}
+		return hf + " began wandering the wilds"
+	}
+
+	switch mood {
+	case "berserk":
+		return hf + " went berserk " + c.site(siteId, "in") + r
+	case "catatonic":
+		return hf + " stopped responding to the outside world " + c.site(siteId, "in") + r
+	case "fell":
+		return hf + " was taken by a fell mood " + c.site(siteId, "in") + r
+	case "fey":
+		return hf + " was taken by a fey mood " + c.site(siteId, "in") + r
+	case "insane":
+		return hf + " became crazed " + c.site(siteId, "in") + r
+	case "macabre":
+		return hf + " began to skulk and brood " + c.site(siteId, "in") + r
+	case "melancholy":
+		return hf + " was stricken by melancholy " + c.site(siteId, "in") + r
+	case "possessed":
+		return hf + " was possessed " + c.site(siteId, "in") + r
+	case "secretive":
+		return hf + " withdrew from society " + c.site(siteId, "in") + r
+	}
+	return hf + " changed state" + ifStr(loc != "", " in "+loc, "")
+}
+
+func renderHfSimpleBattleEvent(n map[string]string, c *Context) string {
+	g1 := c.hf(intNode(n, "group1_hfid"))
+	g2 := c.hf(intNode(n, "group2_hfid"))
+	loc := c.location(intNode(n, "site_id"), " in", intNode(n, "subregion_id"), " in")
+	switch n["subtype"] {
+	case "ambushed":
+		return g1 + " ambushed " + g2 + loc
+	case "attacked":
+		return g1 + " attacked " + g2 + loc
+	case "confront":
+		return g1 + " confronted " + g2 + loc
+	case "corner":
+		return g1 + " cornered " + g2 + loc
+	case "got_into_a_brawl":
+		return g1 + " got into a brawl with " + g2 + loc
+	case "happen_upon":
+		return g1 + " happened upon " + g2 + loc
+	case "scuffle":
+		return g1 + " fought with " + g2 + loc
+	case "subdued":
+		return g1 + " fought with and subdued " + g2 + loc
+	case "surprised":
+		return g1 + " surprised " + g2 + loc
+	case "two_lost_after_giving_wounds":
+		return g2 + " was forced to retreat from " + g1 + " despite the latter's wounds" + loc
+	case "two_lost_after_mutual_wounds":
+		return g2 + " eventually prevailed and " + g1 + " was forced to make a hasty escape" + loc
+	case "two_lost_after_receiving_wounds":
+		return g2 + " managed to escape from " + g1 + "'s onslaught" + loc
+	}
+	return g1 + " attacked " + g2 + loc
+}
+
+func renderHfDied(n map[string]string, c *Context) string {
+	hf := c.hf(intNode(n, "hfid"))
+	loc := c.location(intNode(n, "site_id"), " in", intNode(n, "subregion_id"), " in")
+	slayer := ""
+	if slayerId := intNode(n, "slayer_hfid"); slayerId != -1 {
+		slayer = " by " + c.hf(slayerId)
+	}
+	cause := n["cause"]
+	switch cause {
+	case "behead", "exec_beheaded":
+		return hf + " was beheaded" + slayer + loc
+	case "bleed", "blood":
+		return hf + " bled to death, slain by " + slayer + loc
+	case "blood_drained", "drain_blood":
+		return hf + " was drained of blood by " + slayer + loc
+	case "burn_alive", "exec_burned_alive":
+		return hf + " was burned alive" + slayer + loc
+	case "bury_alive", "exec_buried_alive":
+		return hf + " was buried alive" + slayer + loc
+	case "chasm":
+		return hf + " fell into a deep chasm" + loc
+	case "collision", "obstacle":
+		return hf + " died after colliding with an obstacle" + slayer + loc
+	case "crucify", "exec_crucified":
+		return hf + " was crucified" + slayer + loc
+	case "crushed_bridge", "drawbridge":
+		return hf + " was crushed by a drawbridge" + loc
+	case "drown":
+		return hf + " drowned" + loc
+	case "drown_alt", "exec_drowned":
+		return hf + " was drowned" + slayer + loc
+	case "encase_ice", "freezing_water":
+		return hf + " was encased in ice" + loc
+	case "exec_generic", "execution_generic":
+		return hf + " was executed" + slayer + loc
+	case "feed_to_beasts", "exec_fed_to_beasts":
+		return hf + " was fed to beasts" + slayer + loc
+	case "hack_to_pieces", "exec_hacked_to_pieces":
+		return hf + " was hacked to pieces" + slayer + loc
+	case "hunger":
+		return hf + " starved" + loc
+	case "infection":
+		return hf + " succumbed to infection" + loc
+	case "melt":
+		return hf + " melted" + loc
+	case "murder", "murdered":
+		return hf + " was murdered" + slayer + loc
+	case "old_age":
+		return hf + " died of old age" + loc
+	case "put_to_rest", "memorialize":
+		return hf + " was put to rest" + loc
+	case "shot":
+		return hf + " was shot and killed" + slayer + loc
+	case "slaughter", "slaughtered":
+		return hf + " was slaughtered" + slayer + loc
+	case "struck", "struck_down":
+		return hf + " was struck down" + slayer + loc
+	case "suffocate", "air":
+		return hf + " suffocated" + slayer + loc
+	case "thirst":
+		return hf + " died of thirst" + loc
+	case "trap":
+		return hf + " was killed by a trap" + loc
+	}
+	if slayer != "" {
+		return hf + " died" + slayer + loc
+	}
+	return hf + " died" + loc
+}
+
+func renderArtifactCreated(n map[string]string, c *Context) string {
+	a := c.artifact(intNode(n, "artifact_id"))
+	h := c.hf(intNode(n, "hist_figure_id"))
+	s := c.site(intNode(n, "site_id"), " in ")
+	if n["name_only"] == "" || n["name_only"] == "false" {
+		return h + " created " + a + s
+	}
+	return a + " received its name" + s + " from " + h
+}
+
+func renderArtifactPossessed(n map[string]string, c *Context) string {
+	a := c.artifact(intNode(n, "artifact_id"))
+	h := c.hf(intNode(n, "hist_figure_id"))
+	w := ""
+	if regionId := intNode(n, "subregion_id"); regionId != -1 {
+		w = c.region(regionId)
+	}
+	if siteId := intNode(n, "site_id"); siteId != -1 {
+		w = c.site(siteId, "")
+	}
+	loc := ifStr(w != "", " in "+w, "")
+	return fmt.Sprintf("%s was claimed%s by %s", a, loc, h)
+}
+
+func renderArtifactStored(n map[string]string, c *Context) string {
+	a := c.artifact(intNode(n, "artifact_id"))
+	site := c.site(intNode(n, "site_id"), "")
+	if hfid := intNode(n, "hist_figure_id"); hfid != -1 {
+		return c.hf(hfid) + " stored " + a + " in " + site
+	}
+	return a + " was stored in " + site
+}
+
+func renderEntityCreated(n map[string]string, c *Context) string {
+	e := c.entity(intNode(n, "entity_id"))
+	site := c.site(intNode(n, "site_id"), " in")
+	if creatorId := intNode(n, "creator_hfid"); creatorId != -1 {
+		return c.hf(creatorId) + " formed " + e + site
+	}
+	return e + " formed" + site
+}
+
+func renderHfTravel(n map[string]string, c *Context) string {
+	// group_hfid is stored as a single value in our node map
+	hfid := intNode(n, "group_hfid")
+	hf := c.hf(hfid)
+	ret := n["return"]
+	movement := ifStr(ret == "true" || ret == "1", " returned", " made a journey")
+	return hf + movement + c.location(intNode(n, "site_id"), " to", intNode(n, "subregion_id"), " to")
+}
+
+func renderAssumeIdentity(n map[string]string, c *Context) string {
+	h := c.hf(intNode(n, "trickster_hfid"))
+	identity := fmt.Sprintf("identity #%d", intNode(n, "identity_id"))
+	targetEnid := intNode(n, "target_enid")
+	if targetEnid == -1 {
+		return fmt.Sprintf(`%s assumed the identity "%s"`, h, identity)
+	}
+	return fmt.Sprintf(`%s fooled %s by assuming the identity "%s"`, h, c.entity(targetEnid), identity)
+}
+
+func renderChangeHfJob(n map[string]string, c *Context) string {
+	hf := c.hf(intNode(n, "hfid"))
+	oldJob := n["old_job"]
+	newJob := n["new_job"]
+	loc := c.location(intNode(n, "site_id"), " in", intNode(n, "subregion_id"), " in")
+
+	oldJobStr := strings.ReplaceAll(oldJob, "_", " ")
+	newJobStr := strings.ReplaceAll(newJob, "_", " ")
+
+	if oldJob == "" && newJob == "" {
+		return hf + " became an unknown occupation" + loc
+	} else if oldJob == "standard" || oldJob == "" {
+		return hf + " became " + articled(newJobStr) + loc
+	} else if newJob == "standard" || newJob == "" {
+		return hf + " stopped being " + articled(oldJobStr) + loc
+	}
+	return hf + " gave up being " + articled(oldJobStr) + " to become " + articled(newJobStr) + loc
+}
+
+func renderDestroyedSite(n map[string]string, c *Context) string {
+	return c.entity(intNode(n, "attacker_civ_id")) + " defeated " +
+		c.siteCiv(intNode(n, "site_civ_id"), intNode(n, "defender_civ_id")) +
+		" and destroyed " + c.site(intNode(n, "site_id"), "")
+}
+
+func renderAttackedSite(n map[string]string, c *Context) string {
+	return c.entity(intNode(n, "attacker_civ_id")) + " attacked " +
+		c.siteCiv(intNode(n, "site_civ_id"), intNode(n, "defender_civ_id")) +
+		" at " + c.site(intNode(n, "site_id"), "")
+}
+
+func renderAddHfHfLink(n map[string]string, c *Context) string {
+	h := c.hf(intNode(n, "hfid"))
+	t := c.hf(intNode(n, "hfid_target"))
+	switch n["link_type"] {
+	case "apprentice":
+		return h + " became the master of " + t
+	case "deity":
+		return h + " began worshipping " + t
+	case "lover":
+		return h + " became romantically involved with " + t
+	case "master":
+		return h + " began an apprenticeship under " + t
+	case "pet_owner":
+		return t + " became the owner of " + h
+	case "prisoner":
+		return h + " imprisoned " + t
+	case "spouse":
+		return h + " married " + t
+	}
+	return h + " formed a link with " + t
+}
+
+// articled prepends "a" or "an" to a word.
+func articled(s string) string {
+	if s == "" {
+		return s
+	}
+	switch s[0] {
+	case 'a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U':
+		return "an " + s
+	}
+	return "a " + s
+}
+
+// renderGeneric produces a minimal fallback: "type: key=val ..."
+func renderGeneric(n map[string]string) string {
+	t := n["type"]
+	if t == "" {
+		t = "unknown event"
+	}
+	return strings.Title(strings.ReplaceAll(t, "_", " "))
+}
