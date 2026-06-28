@@ -45,6 +45,10 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = renderDestroyedSite(nodes, c)
 	case "attacked site":
 		s = renderAttackedSite(nodes, c)
+	case "hf attacked site":
+		s = renderHfAttackedSite(nodes, c)
+	case "hf destroyed site":
+		s = renderHfDestroyedSite(nodes, c)
 	case "hf died in entity conflict":
 		s = c.hf(intNode(nodes, "hfid")) + " died in conflict"
 	case "site taken over":
@@ -404,6 +408,18 @@ func renderChangeHfJob(n map[string]string, c *Context) string {
 		return hf + " stopped being " + articled(oldJobStr) + loc
 	}
 	return hf + " gave up being " + articled(oldJobStr) + " to become " + articled(newJobStr) + loc
+}
+
+func renderHfAttackedSite(n map[string]string, c *Context) string {
+	return c.hf(intNode(n, "attacker_hfid")) + " attacked " +
+		c.siteCiv(intNode(n, "site_civ_id"), intNode(n, "defender_civ_id")) +
+		c.site(intNode(n, "site_id"), " at")
+}
+
+func renderHfDestroyedSite(n map[string]string, c *Context) string {
+	return c.hf(intNode(n, "attacker_hfid")) + " routed " +
+		c.siteCiv(intNode(n, "site_civ_id"), intNode(n, "defender_civ_id")) +
+		" and destroyed " + c.site(intNode(n, "site_id"), "")
 }
 
 func renderDestroyedSite(n map[string]string, c *Context) string {

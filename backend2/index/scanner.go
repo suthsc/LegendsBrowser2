@@ -171,6 +171,15 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 					}
 				}
 
+				// Derive kills: when an HF dies at another's hand, credit the slayer.
+				if nodes["type"] == "hf died" {
+					victim := parseInt(nodes["hfid"])
+					slayer := parseInt(nodes["slayer_hfid"])
+					if slayer >= 0 && victim >= 0 {
+						idx.KillsByHf[slayer] = appendUniq(idx.KillsByHf[slayer], victim)
+					}
+				}
+
 				idx.Events[id] = es
 				for _, hfid := range es.HfIds {
 					idx.EventsByHf[hfid] = append(idx.EventsByHf[hfid], id)

@@ -204,6 +204,7 @@ func (srv *DfServer) handleHf(w http.ResponseWriter, r *http.Request) {
 		"Title":  title + " — Legends Browser 2",
 		"Hf":     hf,
 		"Events": events,
+		"Kills":  idx.KillsByHf[id],
 		"Idx":    idx,
 	})
 }

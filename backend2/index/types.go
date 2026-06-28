@@ -54,6 +54,9 @@ type WorldIndex struct {
 	EventsByHf     map[int][]int
 	EventsBySite   map[int][]int
 	EventsByEntity map[int][]int
+
+	// KillsByHf: slayer HF id -> list of victim HF ids (from "hf died" events).
+	KillsByHf map[int][]int
 }
 
 func NewWorldIndex(file string) *WorldIndex {
@@ -79,5 +82,6 @@ func NewWorldIndex(file string) *WorldIndex {
 		EventsByHf:         make(map[int][]int),
 		EventsBySite:       make(map[int][]int),
 		EventsByEntity:     make(map[int][]int),
+		KillsByHf:          make(map[int][]int),
 	}
 }

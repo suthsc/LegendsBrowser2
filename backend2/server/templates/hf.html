@@ -50,6 +50,15 @@
 <p><strong>Holds artifact(s):</strong> {{range $hf.HoldsArtifact}}#{{.}} {{end}}</p>
 {{end}}
 
+{{if .Kills}}
+<h2>Kills ({{len .Kills}})</h2>
+<ul class="kill-list">
+  {{range .Kills}}
+  <li>{{hfLink $idx .}}</li>
+  {{end}}
+</ul>
+{{end}}
+
 <h2>Events ({{len .Events}})</h2>
 {{if .Events}}
 <ul class="event-list">
