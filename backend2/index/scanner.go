@@ -289,6 +289,18 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 			if err := scanCollection(d, "historical_event", func(offset int64, nodes map[string]string) {
 				id := parseInt(nodes["id"])
 				idx.EventPlusOffset[id] = offset
+				// Plus file uses different field names for routing (histfig, site, entity
+				// vs hfid/hist_figure_id, site_id, entity_id in base). Add any routing
+				// entries the base scan missed — appendUniq prevents duplicates.
+				if hfid := parseInt(nodes["histfig"]); hfid >= 0 {
+					idx.EventsByHf[hfid] = appendUniq(idx.EventsByHf[hfid], id)
+				}
+				if siteid := parseInt(nodes["site"]); siteid >= 0 {
+					idx.EventsBySite[siteid] = appendUniq(idx.EventsBySite[siteid], id)
+				}
+				if entityid := parseInt(nodes["entity"]); entityid >= 0 {
+					idx.EventsByEntity[entityid] = appendUniq(idx.EventsByEntity[entityid], id)
+				}
 			}); err != nil {
 				return err
 			}

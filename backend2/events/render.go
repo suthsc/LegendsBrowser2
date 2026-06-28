@@ -85,7 +85,7 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 	case "masterpiece created":
 		s = c.hf(intNode(nodes, "hfid")) + " created a masterpiece" + c.site(intNode(nodes, "site_id"), " in")
 	case "item stolen":
-		s = c.hf(intNode(nodes, "histfig")) + " stole an item" + c.site(intNode(nodes, "site_id"), " from")
+		s = renderItemStolen(nodes, c)
 	case "hf profaned structure":
 		s = c.hf(intNode(nodes, "hist_fig_id")) + " profaned a structure" + c.site(intNode(nodes, "site_id"), " in")
 	case "hf does interaction":
@@ -456,6 +456,36 @@ func renderAddHfHfLink(n map[string]string, c *Context) string {
 		return h + " married " + t
 	}
 	return h + " formed a link with " + t
+}
+
+func renderItemStolen(n map[string]string, c *Context) string {
+	mat := n["mat"]
+	itemType := n["item_type"]
+	item := "an item"
+	if mat != "" || itemType != "" {
+		item = articled(strings.TrimSpace(mat + " " + itemType))
+	}
+
+	siteId := intNode(n, "site_id")
+	if siteId == -1 {
+		siteId = intNode(n, "site")
+	}
+	thief := c.hf(intNode(n, "histfig"))
+	stash := intNode(n, "stash_site")
+
+	switch n["theft_method"] {
+	case "confiscated":
+		return item + " was confiscated by " + thief + c.location(siteId, " in", -1, "")
+	case "looted":
+		return item + " was looted" + c.location(siteId, " from", -1, "") + " by " + thief
+	case "recovered":
+		return item + " was recovered by " + thief + c.location(siteId, " in", -1, "")
+	}
+	s := item + " was stolen" + c.location(siteId, " from", -1, "") + " by " + thief
+	if stash != -1 {
+		s += " and brought" + c.site(stash, " to")
+	}
+	return s
 }
 
 func renderWrittenContentComposed(n map[string]string, c *Context) string {
