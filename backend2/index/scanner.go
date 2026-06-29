@@ -165,9 +165,9 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 					if val == "" {
 						continue
 					}
-					v := parseInt(val)
-					if v < 0 {
-						// -1 is DF's "not set" sentinel; skip negatives
+					v, err := strconv.Atoi(val)
+					if err != nil || v < 0 {
+						// skip non-numeric values and DF's -1 "not set" sentinel
 						continue
 					}
 					if hfFields[name] {
