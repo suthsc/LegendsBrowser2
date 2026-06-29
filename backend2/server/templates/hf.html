@@ -37,13 +37,57 @@
 </ul>
 {{end}}
 
-{{if $hf.HfLink}}
-<h2>Relationships</h2>
-<ul>
-  {{range $hf.HfLink}}
-  <li>{{titleCase .LinkType}}: {{hfLink $idx .Hfid}}</li>
+{{$ft := .FamilyTree}}
+{{if or $ft.Parents $ft.Spouses $ft.Children}}
+<h2>Family Tree</h2>
+<div class="family-tree">
+
+  {{if $ft.Parents}}
+  <div class="ft-row ft-parents">
+    {{range $ft.Parents}}
+    <div class="ft-node">
+      {{if .Relatives}}
+      <details>
+        <summary>{{hfLink $idx .Id}} <span class="ft-rel">({{titleCase .LinkType}})</span></summary>
+        <ul class="ft-expand">
+          {{range .Relatives}}<li>{{titleCase .LinkType}}: {{hfLink $idx .Id}}</li>{{end}}
+        </ul>
+      </details>
+      {{else}}
+      {{hfLink $idx .Id}} <span class="ft-rel">({{titleCase .LinkType}})</span>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
   {{end}}
-</ul>
+
+  <div class="ft-row ft-focal">
+    <div class="ft-node ft-self">★ {{if $hf.Name}}{{$hf.Name}}{{else}}(unnamed){{end}}</div>
+    {{range $ft.Spouses}}
+    <div class="ft-node">× {{hfLink $idx .Id}} <span class="ft-rel">({{titleCase .LinkType}})</span></div>
+    {{end}}
+  </div>
+
+  {{if $ft.Children}}
+  <div class="ft-row ft-children">
+    {{range $ft.Children}}
+    <div class="ft-node">
+      {{if .Relatives}}
+      <details>
+        <summary>{{hfLink $idx .Id}}</summary>
+        <ul class="ft-expand">
+          {{range .Relatives}}<li>{{titleCase .LinkType}}: {{hfLink $idx .Id}}</li>{{end}}
+        </ul>
+      </details>
+      {{else}}
+      {{hfLink $idx .Id}}
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+
+</div>
 {{end}}
 
 {{if $hf.HoldsArtifact}}

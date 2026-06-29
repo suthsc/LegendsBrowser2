@@ -22,6 +22,18 @@
   ul.event-list { list-style: none; padding: 0; }
   ul.event-list li { padding: 0.3em 0; border-bottom: 1px solid #2a2018; }
   .meta { color: #8a8070; font-size: 0.9em; }
+  .family-tree { margin: 1em 0; }
+  .ft-row { display: flex; flex-wrap: wrap; gap: 0.75em; margin: 0.4em 0; padding: 0.5em 0.75em; border-left: 2px solid #5a4a2a; }
+  .ft-parents { border-color: #8a6a3a; }
+  .ft-focal { border-color: #c8a060; background: #221e10; }
+  .ft-children { border-color: #5a8a3a; }
+  .ft-node { padding: 0.15em 0.4em; }
+  .ft-self { font-weight: bold; color: #e8d4a0; }
+  .ft-rel { color: #7a6a4a; font-size: 0.85em; }
+  .ft-expand { margin: 0.3em 0 0 0.5em; padding: 0; list-style: none; font-size: 0.9em; }
+  details > summary { cursor: pointer; list-style: none; }
+  details > summary::before { content: "▶ "; color: #c8a060; font-size: 0.75em; }
+  details[open] > summary::before { content: "▼ "; }
 </style>
 </head>
 <body>

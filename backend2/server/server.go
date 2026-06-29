@@ -172,6 +172,59 @@ func (srv *DfServer) handleHfList(w http.ResponseWriter, r *http.Request) {
 	srv.render(w, "hflist.html", map[string]any{"Title": "Historical Figures", "Hfs": summaries})
 }
 
+// FamilyMember represents one relative in the family tree, plus their own
+// immediate relatives one level further out (grandparents or grandchildren).
+type FamilyMember struct {
+	Id       int
+	LinkType string
+	Relatives []FamilyMember
+}
+
+// FamilyTree holds the pre-built family tree data for one focal HF.
+type FamilyTree struct {
+	Parents  []FamilyMember
+	Spouses  []FamilyMember
+	Children []FamilyMember
+}
+
+func (srv *DfServer) buildFamilyTree(hf *model.HistoricalFigure) *FamilyTree {
+	ft := &FamilyTree{}
+	idx := srv.ctx.idx
+
+	familyTypes := map[string]bool{
+		"father": true, "mother": true, "child": true,
+		"spouse": true, "deceased spouse": true, "former spouse": true,
+	}
+
+	for _, link := range hf.HfLink {
+		if !familyTypes[link.LinkType] {
+			continue
+		}
+		m := FamilyMember{Id: link.Hfid, LinkType: link.LinkType}
+
+		// Decode one more generation to populate grandparents / grandchildren.
+		if offset, ok := idx.HfOffset[link.Hfid]; ok {
+			if rel, err := model.DecodeHf(idx.File, offset); err == nil {
+				for _, rlink := range rel.HfLink {
+					if rlink.LinkType == "father" || rlink.LinkType == "mother" || rlink.LinkType == "child" {
+						m.Relatives = append(m.Relatives, FamilyMember{Id: rlink.Hfid, LinkType: rlink.LinkType})
+					}
+				}
+			}
+		}
+
+		switch link.LinkType {
+		case "father", "mother":
+			ft.Parents = append(ft.Parents, m)
+		case "child":
+			ft.Children = append(ft.Children, m)
+		default:
+			ft.Spouses = append(ft.Spouses, m)
+		}
+	}
+	return ft
+}
+
 func (srv *DfServer) handleHf(w http.ResponseWriter, r *http.Request) {
 	id := pathInt(r, "id")
 	idx := srv.ctx.idx
@@ -203,11 +256,12 @@ func (srv *DfServer) handleHf(w http.ResponseWriter, r *http.Request) {
 		title = fmt.Sprintf("HF #%d", id)
 	}
 	srv.render(w, "hf.html", map[string]any{
-		"Title":  title + " — Legends Browser 2",
-		"Hf":     hf,
-		"Events": events,
-		"Kills":  idx.KillsByHf[id],
-		"Idx":    idx,
+		"Title":      title + " — Legends Browser 2",
+		"Hf":         hf,
+		"Events":     events,
+		"Kills":      idx.KillsByHf[id],
+		"Idx":        idx,
+		"FamilyTree": srv.buildFamilyTree(hf),
 	})
 }
 
