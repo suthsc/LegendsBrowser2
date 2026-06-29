@@ -363,6 +363,21 @@ func (srv *DfServer) handleArtifact(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	if idx.PlusFile != "" {
+		if pOffset, ok := idx.ArtifactPlusOffset[id]; ok {
+			if plus, err := model.DecodeArtifact(idx.PlusFile, pOffset); err == nil {
+				if plus.ItemType != "" {
+					artifact.ItemType = plus.ItemType
+				}
+				if plus.ItemSubtype != "" {
+					artifact.ItemSubtype = plus.ItemSubtype
+				}
+				if plus.Mat != "" {
+					artifact.Mat = plus.Mat
+				}
+			}
+		}
+	}
 	events := srv.resolveRenderedEvents(idx.EventsByArtifact[id])
 	title := artifact.Name
 	if title == "" {

@@ -151,7 +151,11 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 			if err := scanCollection(d, "artifact", func(offset int64, nodes map[string]string) {
 				id := parseInt(nodes["id"])
 				idx.ArtifactOffset[id] = offset
-				idx.Artifact[id] = &Summary{Id: id, Name: nodes["name"]}
+				name := nodes["name"]
+				if name == "" {
+					name = nodes["item.name_string"]
+				}
+				idx.Artifact[id] = &Summary{Id: id, Name: name}
 			}); err != nil {
 				return err
 			}
@@ -267,6 +271,13 @@ func ScanPlus(idx *WorldIndex, progress func(int64)) error {
 		}
 
 		switch se.Name.Local {
+		case "artifacts":
+			if err := scanCollection(d, "artifact", func(offset int64, nodes map[string]string) {
+				id := parseInt(nodes["id"])
+				idx.ArtifactPlusOffset[id] = offset
+			}); err != nil {
+				return err
+			}
 		case "historical_figures":
 			if err := scanCollection(d, "historical_figure", func(offset int64, nodes map[string]string) {
 				id := parseInt(nodes["id"])
@@ -529,11 +540,12 @@ func scanCollection(d *xml.Decoder, childName string, fn func(int64, map[string]
 }
 
 // decodeNodes reads child text-content elements of the current element into a
-// flat map and consumes up through the closing end element.
+// flat map and consumes up through the closing end element. Depth-2 elements
+// are stored by their own name; depth-3 elements are stored as "parent.child".
 func decodeNodes(d *xml.Decoder) (map[string]string, error) {
 	nodes := make(map[string]string)
 	depth := 1
-	var current string
+	var parent, current string
 	for {
 		tok, err := d.Token()
 		if err != nil {
@@ -542,10 +554,19 @@ func decodeNodes(d *xml.Decoder) (map[string]string, error) {
 		switch t := tok.(type) {
 		case xml.StartElement:
 			depth++
+			if depth == 2 {
+				parent = t.Name.Local
+			}
 			current = t.Name.Local
 		case xml.CharData:
+			text := strings.TrimSpace(string(t))
+			if text == "" {
+				continue
+			}
 			if depth == 2 && current != "" {
-				nodes[current] = strings.TrimSpace(string(t))
+				nodes[current] = text
+			} else if depth == 3 && parent != "" && current != "" {
+				nodes[parent+"."+current] = text
 			}
 		case xml.EndElement:
 			depth--

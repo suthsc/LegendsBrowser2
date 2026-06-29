@@ -36,9 +36,10 @@ type WorldIndex struct {
 	RegionOffset   map[int]int64
 
 	// Plus-file byte offsets for merged types.
-	HfPlusOffset     map[int]int64
-	SitePlusOffset   map[int]int64
-	EntityPlusOffset map[int]int64
+	HfPlusOffset       map[int]int64
+	SitePlusOffset     map[int]int64
+	EntityPlusOffset   map[int]int64
+	ArtifactPlusOffset map[int]int64
 
 	// Plus-only collection offsets.
 	IdentityOffset     map[int]int64
@@ -119,6 +120,7 @@ func NewWorldIndex(file string) *WorldIndex {
 		HfPlusOffset:       make(map[int]int64),
 		SitePlusOffset:     make(map[int]int64),
 		EntityPlusOffset:   make(map[int]int64),
+		ArtifactPlusOffset: make(map[int]int64),
 		IdentityOffset:     make(map[int]int64),
 		LandmassOffset:     make(map[int]int64),
 		MountainPeakOffset: make(map[int]int64),

@@ -70,15 +70,30 @@ type Region struct {
 	Type string `xml:"type"`
 }
 
+// ArtifactItem holds the nested <item> element inside an artifact.
+type ArtifactItem struct {
+	NameString           string `xml:"name_string"`
+	PageWrittenContentId int    `xml:"page_written_content_id"`
+}
+
 // Artifact holds item data.
 type Artifact struct {
-	Id          int    `xml:"id"`
-	Name        string `xml:"name"`
-	SiteId      int    `xml:"site_id"`
-	HolderHfid  int    `xml:"holder_hfid"`
-	Item        string `xml:"item"`
-	ItemType    string `xml:"item_type"`
-	Mat         string `xml:"mat"`
+	Id          int          `xml:"id"`
+	Name        string       `xml:"name"`
+	SiteId      int          `xml:"site_id"`
+	HolderHfid  int          `xml:"holder_hfid"`
+	Item        ArtifactItem `xml:"item"`
+	ItemType    string       `xml:"item_type"`
+	ItemSubtype string       `xml:"item_subtype"`
+	Mat         string       `xml:"mat"`
+}
+
+// DisplayName returns the artifact's name, falling back to the nested item name_string.
+func (a *Artifact) DisplayName() string {
+	if a.Name != "" {
+		return a.Name
+	}
+	return a.Item.NameString
 }
 
 // WrittenContent holds a written work entry.
