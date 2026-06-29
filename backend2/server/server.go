@@ -72,6 +72,8 @@ func (srv *DfServer) registerRoutes() {
 
 	r.HandleFunc("/event/{id}", srv.requireIndex(srv.handleEvent))
 
+	r.HandleFunc("/writtencontent/{id}", srv.requireIndex(srv.handleWrittenContent))
+
 	r.HandleFunc("/", srv.requireIndex(srv.handleIndex))
 }
 
@@ -290,6 +292,32 @@ func (srv *DfServer) handleEvent(w http.ResponseWriter, r *http.Request) {
 		"Title": fmt.Sprintf("Event #%d — Legends Browser 2", id),
 		"Nodes": nodes,
 		"Idx":   idx,
+	})
+}
+
+func (srv *DfServer) handleWrittenContent(w http.ResponseWriter, r *http.Request) {
+	id := pathInt(r, "id")
+	idx := srv.ctx.idx
+	offset, ok := idx.WrittenContentOffset[id]
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	wc, err := model.DecodeWrittenContent(idx.File, offset)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	events := srv.resolveRenderedEvents(idx.EventsByWrittenContent[id])
+	title := wc.Title
+	if title == "" {
+		title = fmt.Sprintf("Written Content #%d", id)
+	}
+	srv.render(w, "writtencontent.html", map[string]any{
+		"Title":          title + " — Legends Browser 2",
+		"WrittenContent": wc,
+		"Events":         events,
+		"Idx":            idx,
 	})
 }
 

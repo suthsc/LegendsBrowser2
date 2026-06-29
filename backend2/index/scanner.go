@@ -51,6 +51,11 @@ var hfFields = map[string]bool{
 	"hfid_target": true, "hfid1": true,
 }
 
+// wcFields are XML element names that carry a written content ID in events.
+var wcFields = map[string]bool{
+	"wc_id": true,
+}
+
 // siteFields are XML element names that carry a site ID in events.
 var siteFields = map[string]bool{
 	"site_id": true, "site": true, "dest_site_id": true, "source_site_id": true,
@@ -169,6 +174,8 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 						es.SiteIds = appendUniq(es.SiteIds, v)
 					} else if entityFields[name] {
 						es.EntityIds = appendUniq(es.EntityIds, v)
+					} else if wcFields[name] {
+						es.WcIds = appendUniq(es.WcIds, v)
 					}
 				}
 
@@ -191,12 +198,16 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 				for _, eid := range es.EntityIds {
 					idx.EventsByEntity[eid] = append(idx.EventsByEntity[eid], id)
 				}
+				for _, wcid := range es.WcIds {
+					idx.EventsByWrittenContent[wcid] = append(idx.EventsByWrittenContent[wcid], id)
+				}
 			}); err != nil {
 				return err
 			}
 		case "written_contents":
 			if err := scanCollection(d, "written_content", func(offset int64, nodes map[string]string) {
 				id := parseInt(nodes["id"])
+				idx.WrittenContentOffset[id] = offset
 				if title := nodes["title"]; title != "" {
 					idx.WrittenContentName[id] = title
 				}

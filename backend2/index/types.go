@@ -17,6 +17,7 @@ type EventSummary struct {
 	HfIds     []int
 	SiteIds   []int
 	EntityIds []int
+	WcIds     []int
 }
 
 // WorldIndex holds byte offsets and tiny summaries for every object in the
@@ -51,10 +52,11 @@ type WorldIndex struct {
 	Artifact map[int]*Summary
 
 	// Event routing: subject id -> sorted list of event ids.
-	Events         map[int]*EventSummary
-	EventsByHf     map[int][]int
-	EventsBySite   map[int][]int
-	EventsByEntity map[int][]int
+	Events                map[int]*EventSummary
+	EventsByHf            map[int][]int
+	EventsBySite          map[int][]int
+	EventsByEntity        map[int][]int
+	EventsByWrittenContent map[int][]int
 
 	// KillsByHf: slayer HF id -> list of victim HF ids (from "hf died" events).
 	KillsByHf map[int][]int
@@ -62,6 +64,8 @@ type WorldIndex struct {
 	// Plus-file event offsets: event id -> offset in legends_plus.xml.
 	EventPlusOffset map[int]int64
 
+	// WrittenContentOffset: written content id -> byte offset in base XML.
+	WrittenContentOffset map[int]int64
 	// WrittenContentName: written content id -> title string (from base XML).
 	WrittenContentName map[int]string
 
@@ -125,8 +129,10 @@ func NewWorldIndex(file string) *WorldIndex {
 		EventsByHf:         make(map[int][]int),
 		EventsBySite:       make(map[int][]int),
 		EventsByEntity:     make(map[int][]int),
-		KillsByHf:          make(map[int][]int),
+		KillsByHf:              make(map[int][]int),
+		EventsByWrittenContent: make(map[int][]int),
 		EventPlusOffset:    make(map[int]int64),
+		WrittenContentOffset: make(map[int]int64),
 		WrittenContentName: make(map[int]string),
 		EntityOccasionName:     make(map[int]map[int]string),
 		EntityScheduleType:     make(map[int]map[int]map[int]string),

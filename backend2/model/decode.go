@@ -57,6 +57,14 @@ func DecodeArtifact(file string, offset int64) (*Artifact, error) {
 	return &v, nil
 }
 
+func DecodeWrittenContent(file string, offset int64) (*WrittenContent, error) {
+	var v WrittenContent
+	if err := decodeAt(file, offset, &v); err != nil {
+		return nil, err
+	}
+	return &v, nil
+}
+
 func DecodeRegion(file string, offset int64) (*Region, error) {
 	var v Region
 	if err := decodeAt(file, offset, &v); err != nil {

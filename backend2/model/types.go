@@ -81,6 +81,16 @@ type Artifact struct {
 	Mat         string `xml:"mat"`
 }
 
+// WrittenContent holds a written work entry.
+type WrittenContent struct {
+	Id       int      `xml:"id"`
+	Title    string   `xml:"title"`
+	Form     string   `xml:"form"`
+	FormId   int      `xml:"form_id"`
+	AuthorHfid int    `xml:"author_hfid"`
+	Style    []string `xml:"style"`
+}
+
 // HistoricalEvent is a flat catch-all for the common fields present in any
 // event, plus the type-specific child elements decoded into a raw node map via
 // RawNodes. Callers use RawNodes for type-specific rendering.
