@@ -149,6 +149,9 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = c.hf(intNode(nodes, "doer_hfid")) + " did something to " + c.hf(intNode(nodes, "target_hfid"))
 	case "change hf body state":
 		s = c.hf(intNode(nodes, "hfid")) + " was entombed" + c.site(intNode(nodes, "site_id"), " in")
+	case "artifact lost":
+		s = c.artifact(intNode(nodes, "artifact_id")) + " was lost" +
+			c.location(intNode(nodes, "site_id"), " in", intNode(nodes, "subregion_id"), " in")
 	case "hf new pet":
 		s = c.hf(intNode(nodes, "group_hfid")) + " tamed " + articled(nodes["pets"]) +
 			c.location(intNode(nodes, "site_id"), " of", intNode(nodes, "subregion_id"), " of")
