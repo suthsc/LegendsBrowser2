@@ -115,6 +115,10 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = renderNewSiteLeader(nodes, c)
 	case "razed structure":
 		s = renderRazedStructure(nodes, c)
+	case "replaced structure":
+		s = renderReplacedStructure(nodes, c)
+	case "trade":
+		s = renderTrade(nodes, c)
 	case "first contact":
 		s = c.entity(intNode(nodes, "contactor_enid")) + " made first contact with " + c.entity(intNode(nodes, "contacted_enid")) +
 			c.site(intNode(nodes, "site_id"), " at")
@@ -1238,4 +1242,39 @@ func renderRazedStructure(n map[string]string, c *Context) string {
 		}
 	}
 	return civ + " razed a structure" + c.site(siteId, " in")
+}
+
+func renderReplacedStructure(n map[string]string, c *Context) string {
+	civ := c.entity(intNode(n, "civ_id"))
+	siteId := intNode(n, "site_id")
+	newId := intNode(n, "new_structure")
+	oldId := intNode(n, "old_structure")
+
+	newName := ""
+	oldName := ""
+	if structs, ok := c.Idx.SiteStructure[siteId]; ok {
+		if ss, ok := structs[newId]; ok {
+			newName = strings.Title(ss.Name)
+		}
+		if oldId >= 0 {
+			if ss, ok := structs[oldId]; ok {
+				oldName = strings.Title(ss.Name)
+			}
+		}
+	}
+
+	site := c.site(siteId, " in")
+	if newName != "" && oldName != "" {
+		return civ + " replaced " + oldName + " with " + newName + site
+	} else if newName != "" {
+		return civ + " replaced a structure with " + newName + site
+	}
+	return civ + " replaced a structure" + site
+}
+
+func renderTrade(n map[string]string, c *Context) string {
+	trader := c.hf(intNode(n, "trader_hfid"))
+	src := c.site(intNode(n, "source_site_id"), "")
+	dest := c.site(intNode(n, "dest_site_id"), "")
+	return trader + " traded from " + src + " to " + dest
 }

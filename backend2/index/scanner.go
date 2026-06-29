@@ -49,6 +49,8 @@ var hfFields = map[string]bool{
 	"hf": true, "hf_target": true,
 	// remove hf hf link (base file uses hfid_target); reputation events use hfid1
 	"hfid_target": true, "hfid1": true,
+	// trade events
+	"trader_hfid": true,
 }
 
 // wcFields are XML element names that carry a written content ID in events.
