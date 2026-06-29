@@ -149,6 +149,21 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = c.hf(intNode(nodes, "doer_hfid")) + " did something to " + c.hf(intNode(nodes, "target_hfid"))
 	case "change hf body state":
 		s = c.hf(intNode(nodes, "hfid")) + " was entombed" + c.site(intNode(nodes, "site_id"), " in")
+	case "hf relationship denied":
+		s = renderHfRelationshipDenied(nodes, c)
+	case "hf recruited unit type for entity":
+		s = renderHfRecruitedUnitTypeForEntity(nodes, c)
+	case "hf preach":
+		s = renderHfPreach(nodes, c)
+	case "hf performed horrible experiments":
+		s = c.hf(intNode(nodes, "group_hfid")) + " performed horrible experiments" +
+			c.location(intNode(nodes, "site_id"), " in", intNode(nodes, "subregion_id"), " in")
+	case "hf revived":
+		s = renderHfRevived(nodes, c)
+	case "plundered site":
+		s = c.entity(intNode(nodes, "attacker_civ_id")) + " defeated " +
+			c.siteCiv(intNode(nodes, "site_civ_id"), intNode(nodes, "defender_civ_id")) +
+			" and pillaged " + c.site(intNode(nodes, "site_id"), "")
 	default:
 		s = renderGeneric(nodes, c)
 	}
@@ -741,6 +756,75 @@ func articled(s string) string {
 		return "an " + s
 	}
 	return "a " + s
+}
+
+func renderHfRelationshipDenied(n map[string]string, c *Context) string {
+	r := c.hf(intNode(n, "seeker_hfid"))
+	switch n["relationship"] {
+	case "apprentice":
+		r += " was denied an apprenticeship under "
+	default:
+		r += " was denied a relationship with "
+	}
+	r += c.hf(intNode(n, "target_hfid"))
+	reasonId := intNode(n, "reason_id")
+	targetHfid := intNode(n, "target_hfid")
+	switch n["reason"] {
+	case "jealousy":
+		if reasonId != targetHfid {
+			r += " due to " + c.hf(reasonId) + "'s jealousy"
+		} else {
+			r += " due to the latter's jealousy"
+		}
+	case "prefers working alone":
+		if reasonId != targetHfid {
+			r += " as " + c.hf(reasonId) + " prefers to work alone"
+		} else {
+			r += " as the latter prefers to work alone"
+		}
+	}
+	return r
+}
+
+func renderHfRecruitedUnitTypeForEntity(n map[string]string, c *Context) string {
+	unitType := strings.ReplaceAll(n["unit_type"], "_", " ")
+	return c.hf(intNode(n, "hfid")) + " recruited " + unitType + "s into " +
+		c.entity(intNode(n, "entity_id")) +
+		c.location(intNode(n, "site_id"), " in", intNode(n, "subregion_id"), " in")
+}
+
+func renderHfPreach(n map[string]string, c *Context) string {
+	topic := ""
+	switch n["topic"] {
+	case "entity 1 should love entity 2":
+		topic = ", urging love to be shown to "
+	case "set entity 1 against entity 2":
+		topic = ", inveighing against "
+	}
+	return c.hf(intNode(n, "speaker_hfid")) + " preached to " + c.entity(intNode(n, "entity_1")) +
+		topic + c.entity(intNode(n, "entity_2")) + c.site(intNode(n, "site_hfid"), " in")
+}
+
+func renderHfRevived(n map[string]string, c *Context) string {
+	r := c.hf(intNode(n, "hfid"))
+	actorHfid := intNode(n, "actor_hfid")
+	if actorHfid != -1 {
+		if n["disturbance"] == "true" {
+			r += " was disturbed from eternal rest by " + c.hf(actorHfid)
+		} else {
+			r += " was brought back from the dead by " + c.hf(actorHfid)
+		}
+	} else {
+		r += " came back from the dead"
+	}
+	ghost := n["ghost"]
+	if ghost == "" || ghost == "unknown" {
+		ghost = "undead"
+	}
+	if n["raised_before"] == "true" {
+		r += " once more, this time"
+	}
+	return r + " as " + articled(ghost) + c.location(intNode(n, "site_id"), " in", intNode(n, "subregion_id"), " in")
 }
 
 // field sets used by renderGeneric to resolve links for unhandled event types.
