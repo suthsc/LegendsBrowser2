@@ -149,6 +149,11 @@ func Render(nodes map[string]string, idx *index.WorldIndex) template.HTML {
 		s = c.hf(intNode(nodes, "doer_hfid")) + " did something to " + c.hf(intNode(nodes, "target_hfid"))
 	case "change hf body state":
 		s = c.hf(intNode(nodes, "hfid")) + " was entombed" + c.site(intNode(nodes, "site_id"), " in")
+	case "hf new pet":
+		s = c.hf(intNode(nodes, "group_hfid")) + " tamed " + articled(nodes["pets"]) +
+			c.location(intNode(nodes, "site_id"), " of", intNode(nodes, "subregion_id"), " of")
+	case "create entity position":
+		s = renderCreateEntityPosition(nodes, c)
 	case "hf relationship denied":
 		s = renderHfRelationshipDenied(nodes, c)
 	case "hf recruited unit type for entity":
@@ -756,6 +761,37 @@ func articled(s string) string {
 		return "an " + s
 	}
 	return "a " + s
+}
+
+func renderCreateEntityPosition(n map[string]string, c *Context) string {
+	civ := intNode(n, "civ")
+	siteCiv := intNode(n, "site_civ")
+	histfig := intNode(n, "histfig")
+	position := n["position"]
+
+	e := c.entity(civ)
+	if siteCiv != -1 && siteCiv != civ {
+		e = c.entity(siteCiv) + " of " + e
+	}
+	var subject string
+	if histfig != -1 {
+		subject = c.hf(histfig) + " of " + e
+	} else {
+		subject = "members of " + e
+	}
+	switch n["reason"] {
+	case "as_a_matter_of_course":
+		return subject + " created the position of " + position + " as a matter of course"
+	case "collaboration":
+		return subject + " collaborated to create the position of " + position
+	case "force_of_argument":
+		return subject + " created the position of " + position + " through force of argument"
+	case "threat_of_violence":
+		return subject + " compelled the creation of the position of " + position + " with threats of violence"
+	case "wave_of_popular_support":
+		return subject + " created the position of " + position + ", pushed by a wave of popular support"
+	}
+	return subject + " created the position of " + position
 }
 
 func renderHfRelationshipDenied(n map[string]string, c *Context) string {
