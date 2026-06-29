@@ -72,6 +72,7 @@ func (srv *DfServer) registerRoutes() {
 
 	r.HandleFunc("/event/{id}", srv.requireIndex(srv.handleEvent))
 
+	r.HandleFunc("/artifact/{id}", srv.requireIndex(srv.handleArtifact))
 	r.HandleFunc("/writtencontent/{id}", srv.requireIndex(srv.handleWrittenContent))
 
 	r.HandleFunc("/", srv.requireIndex(srv.handleIndex))
@@ -346,6 +347,32 @@ func (srv *DfServer) handleEvent(w http.ResponseWriter, r *http.Request) {
 		"Title": fmt.Sprintf("Event #%d — Legends Browser 2", id),
 		"Nodes": nodes,
 		"Idx":   idx,
+	})
+}
+
+func (srv *DfServer) handleArtifact(w http.ResponseWriter, r *http.Request) {
+	id := pathInt(r, "id")
+	idx := srv.ctx.idx
+	offset, ok := idx.ArtifactOffset[id]
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	artifact, err := model.DecodeArtifact(idx.File, offset)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	events := srv.resolveRenderedEvents(idx.EventsByArtifact[id])
+	title := artifact.Name
+	if title == "" {
+		title = fmt.Sprintf("Artifact #%d", id)
+	}
+	srv.render(w, "artifact.html", map[string]any{
+		"Title":    title + " — Legends Browser 2",
+		"Artifact": artifact,
+		"Events":   events,
+		"Idx":      idx,
 	})
 }
 

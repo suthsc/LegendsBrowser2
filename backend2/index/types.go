@@ -17,7 +17,8 @@ type EventSummary struct {
 	HfIds     []int
 	SiteIds   []int
 	EntityIds []int
-	WcIds     []int
+	WcIds         []int
+	ArtifactIds   []int
 }
 
 // WorldIndex holds byte offsets and tiny summaries for every object in the
@@ -57,6 +58,7 @@ type WorldIndex struct {
 	EventsBySite          map[int][]int
 	EventsByEntity        map[int][]int
 	EventsByWrittenContent map[int][]int
+	EventsByArtifact       map[int][]int
 
 	// KillsByHf: slayer HF id -> list of victim HF ids (from "hf died" events).
 	KillsByHf map[int][]int
@@ -131,6 +133,7 @@ func NewWorldIndex(file string) *WorldIndex {
 		EventsByEntity:     make(map[int][]int),
 		KillsByHf:              make(map[int][]int),
 		EventsByWrittenContent: make(map[int][]int),
+		EventsByArtifact:       make(map[int][]int),
 		EventPlusOffset:    make(map[int]int64),
 		WrittenContentOffset: make(map[int]int64),
 		WrittenContentName: make(map[int]string),

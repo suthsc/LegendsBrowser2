@@ -58,6 +58,11 @@ var wcFields = map[string]bool{
 	"wc_id": true,
 }
 
+// artifactFields are XML element names that carry an artifact ID in events.
+var artifactFields = map[string]bool{
+	"artifact_id": true,
+}
+
 // siteFields are XML element names that carry a site ID in events.
 var siteFields = map[string]bool{
 	"site_id": true, "site": true, "dest_site_id": true, "source_site_id": true,
@@ -178,6 +183,8 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 						es.EntityIds = appendUniq(es.EntityIds, v)
 					} else if wcFields[name] {
 						es.WcIds = appendUniq(es.WcIds, v)
+					} else if artifactFields[name] {
+						es.ArtifactIds = appendUniq(es.ArtifactIds, v)
 					}
 				}
 
@@ -202,6 +209,9 @@ func ScanBase(idx *WorldIndex, progress func(int64)) error {
 				}
 				for _, wcid := range es.WcIds {
 					idx.EventsByWrittenContent[wcid] = append(idx.EventsByWrittenContent[wcid], id)
+				}
+				for _, aid := range es.ArtifactIds {
+					idx.EventsByArtifact[aid] = append(idx.EventsByArtifact[aid], id)
 				}
 			}); err != nil {
 				return err
